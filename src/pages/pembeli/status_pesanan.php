@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Staplr - Status Pesanan</title>
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261125">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261129">
 </head>
 <body class="sp-body">
 
@@ -213,7 +213,7 @@
           '<div class="sp-row"><span class="sp-row-label">Item Pesanan</span><span class="sp-row-value">' + o.nama_produk + ' (' + o.jumlah_kg + ' kg)</span></div>' +
           '<div class="sp-row"><span class="sp-row-label">Nilai Pesanan</span><span class="sp-row-value strong">' + rupiahSp(o.total_bayar) + '</span></div>' +
           '<div class="sp-row"><span class="sp-row-label">Tanggal</span><span class="sp-row-value">' + tglO + '</span></div>' +
-          '<div class="sp-row"><span class="sp-row-label">Detail</span><span class="sp-row-value"><a href="../order_detail.php?id=' + o.id + '">Lihat Detail ›</a></span></div>';
+          '<div class="sp-row"><span class="sp-row-label">Detail</span><span class="sp-row-value"><a href="../order_detail.php?id=' + o.id + '" class="btn-lihat-detail">Lihat Detail</a></span></div>';
         if (inner && actions) inner.insertBefore(card, actions);
       });
       return true;

@@ -27,6 +27,12 @@
       --shadow-card: 0 2px 12px -2px rgba(18, 47, 81, 0.04);
     }
 
+    /* Transisi halaman: fade-in halus saat pindah halaman. */
+    @keyframes staplr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      body { animation: staplr-fade-in 0.25s ease-out; }
+    }
+
     /* ==========================================================
        STAPLR ADMIN - DASHBOARD (PIXEL-PERFECT REPLICA)
        Reference: media_1793680693993_c2b7f3e8.png
@@ -438,21 +444,17 @@
       display: block;
     }
 
-    /* Month labels outside & below the chart-plot container */
-    .chart-x-row {
-      position: relative;
-      height: 24px;
-      margin-top: 18px;
-    }
-
-    .chart-x-row span {
-      position: absolute;
-      transform: translateX(-50%);
-      font-size: 13px;
+    /* Legenda garis grafik */
+    .chart-legend {
+      display: flex;
+      gap: 1.25rem;
+      padding: 0 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
       color: #64748b;
-      font-weight: 500;
-      text-align: center;
     }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 9999px; display: inline-block; }
 
     /* ============ TOAST NOTIFICATION ============ */
     .toast-container {
@@ -860,6 +862,10 @@
           </div>
           <button class="btn-period" id="btnPeriod">Tahun ini</button>
         </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span> Total Transaksi</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span> Fee Platform</span>
+        </div>
 
         <!-- Inner Plot Container -->
         <div class="chart-plot">
@@ -878,6 +884,7 @@
               <line x1="48" y1="168" x2="698" y2="168"/>
               <line x1="48" y1="224" x2="698" y2="224"/>
               <line x1="48" y1="280" x2="698" y2="280"/>
+              <line x1="48" y1="336" x2="698" y2="336" stroke="#cbd5e1"/>
             </g>
 
             <!-- Y-Axis Labels -->
@@ -943,21 +950,21 @@
               <circle cx="611" cy="309" r="3"/>
               <circle cx="677" cy="308" r="3"/>
             </g>
-          </svg>
-        </div>
 
-        <!-- Month Labels -->
-        <div class="chart-x-row">
-          <span style="left: calc(12px + (100% - 24px) * 0.0772)">Jan</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.1671)">Feb</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.2654)">Mar</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.3652)">Apr</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.4621)">Mei</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.5618)">Jun</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.6615)">Jul</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.7570)">Agu</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.8581)">Sep</span>
-          <span style="left: calc(12px + (100% - 24px) * 0.9508)">Okt</span>
+            <!-- Month Labels (di dalam SVG supaya selalu sejajar dengan titik) -->
+            <g id="chartXLabels" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" fill="#94a3b8" text-anchor="middle" font-weight="500">
+              <text x="55" y="356">Jan</text>
+              <text x="119" y="356">Feb</text>
+              <text x="189" y="356">Mar</text>
+              <text x="260" y="356">Apr</text>
+              <text x="329" y="356">Mei</text>
+              <text x="400" y="356">Jun</text>
+              <text x="471" y="356">Jul</text>
+              <text x="539" y="356">Agu</text>
+              <text x="611" y="356">Sep</text>
+              <text x="677" y="356">Okt</text>
+            </g>
+          </svg>
         </div>
       </div>
 
@@ -1089,6 +1096,7 @@
           bulan.push({ y: d.getFullYear(), m: d.getMonth(), label: BULAN_ID[d.getMonth()] });
         }
         var totalBulanan = bulan.map(function () { return 0; });
+        var feeBulanan = bulan.map(function () { return 0; });
         orders.forEach(function (o) {
           var mm = String(o.created_at || '').match(/^(\d{4})-(\d{2})/);
           if (!mm) return;
@@ -1096,20 +1104,23 @@
           for (var j = 0; j < bulan.length; j++) {
             if (bulan[j].y === Number(mm[1]) && bulan[j].m === Number(mm[2]) - 1) { idx = j; break; }
           }
-          if (idx >= 0) totalBulanan[idx] += Number(o.total || 0) + Number(o.fee || 0);
+          if (idx >= 0) {
+            totalBulanan[idx] += Number(o.total || 0) + Number(o.fee || 0);
+            feeBulanan[idx] += Number(o.fee || 0);
+          }
         });
         var max = Math.max.apply(null, totalBulanan.concat([1]));
         function yDari(v) { return Math.round(336 - (v / max) * 280); }
         var pts = totalBulanan.map(function (v, i) { return X[i] + ',' + yDari(v); });
-        var ptsFee = totalBulanan.map(function (v, i) { return X[i] + ',' + yDari(v * 0.025); });
+        var ptsFee = feeBulanan.map(function (v, i) { return X[i] + ',' + yDari(v); });
         document.getElementById('chartBlueLine').setAttribute('points', pts.join(' '));
         document.getElementById('chartBlueArea').setAttribute('points', pts.join(' ') + ' 677,336 55,336');
         document.getElementById('chartGreenLine').setAttribute('points', ptsFee.join(' '));
         document.querySelectorAll('#chartBlueDots circle').forEach(function (c, i) { c.setAttribute('cy', yDari(totalBulanan[i])); });
-        document.querySelectorAll('#chartGreenDots circle').forEach(function (c, i) { c.setAttribute('cy', yDari(totalBulanan[i] * 0.025)); });
+        document.querySelectorAll('#chartGreenDots circle').forEach(function (c, i) { c.setAttribute('cy', yDari(feeBulanan[i])); });
         var langkah = [1, 0.8, 0.6, 0.4, 0.2];
         document.querySelectorAll('#chartYLabels text').forEach(function (el, i) { el.textContent = formatRupiahSingkat(max * langkah[i]); });
-        document.querySelectorAll('.chart-x-row span').forEach(function (el, i) { el.textContent = bulan[i].label; });
+        document.querySelectorAll('#chartXLabels text').forEach(function (el, i) { el.textContent = bulan[i].label; });
         periodeLabel = bulan[0].label + ' ' + bulan[0].y + ' \u2013 ' + bulan[9].label + ' ' + bulan[9].y;
       }
 

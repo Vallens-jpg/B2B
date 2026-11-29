@@ -511,6 +511,19 @@
     // Data pendaftaran tersimpan untuk kirim ulang (panggil register.php lagi).
     let daftarData = null;
 
+    // Label nama ikut tab: perusahaan mendaftar dengan nama perusahaan,
+    // pembeli dengan nama lengkap (isinya sama dengan halaman profil).
+    function sesuaikanLabelNama() {
+      const perusahaan = document.getElementById('tab-perusahaan').checked;
+      const label = document.querySelector('label[for="full-name"]');
+      const input = document.getElementById('full-name');
+      if (label) label.textContent = perusahaan ? 'Nama Perusahaan' : 'Nama Lengkap';
+      if (input) input.placeholder = perusahaan ? 'Masukkan nama perusahaan' : 'Masukkan nama lengkap';
+    }
+    document.getElementById('tab-pembeli').addEventListener('change', sesuaikanLabelNama);
+    document.getElementById('tab-perusahaan').addEventListener('change', sesuaikanLabelNama);
+    sesuaikanLabelNama();
+
     function redirectDashboard(role) {
       window.location.href = role === 'perusahaan'
         ? 'perusahaan/dashboard_perusahaan.php'

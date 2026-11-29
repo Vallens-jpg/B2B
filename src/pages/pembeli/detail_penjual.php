@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Staplr - Detail Penjual</title>
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261125">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261129">
   <style>
     /* ── Dropdown Filter Fungsional ── */
     .dropdown-filter {
@@ -142,6 +142,10 @@
         <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
         Terdaftar Sejak: <strong id="metaTerdaftar">—</strong>
       </div>
+      <div class="meta-pill">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        Lokasi: <strong id="metaLokasi">—</strong>
+      </div>
     </div>
 
     <!-- Tentang Peternakan -->
@@ -213,6 +217,11 @@
           if (stokEl) stokEl.innerText = Number(s.total_stok).toLocaleString('id-ID') + ' kg';
           var daftarEl = document.getElementById('metaTerdaftar');
           if (daftarEl) daftarEl.innerText = String(s.created_at || '').slice(0, 4) || '—';
+          var lokasiEl = document.getElementById('metaLokasi');
+          if (lokasiEl) {
+            var lokasi = [s.kota || '', s.provinsi || ''].filter(function (x) { return x; }).join(', ');
+            lokasiEl.innerText = lokasi || '—';
+          }
           muatProduk();
         })
         .catch(function () {
@@ -244,7 +253,10 @@
             var jenis = /kampung/i.test(nama) ? 'kampung' : (/omega/i.test(nama) ? 'omega' : 'ras');
             var grade = /grade a/i.test(nama) ? 'grade-a' : (/grade b/i.test(nama) ? 'grade-b' : (/grade c/i.test(nama) ? 'grade-c' : ''));
             var badge = /grade a/i.test(nama) ? 'Grade A' : (/grade b/i.test(nama) ? 'Grade B' : (/grade c/i.test(nama) ? 'Grade C' : ''));
-            var img = pr.gambar ? '../../assets/img/' + pr.gambar : '../../assets/img/prod_grade_a.png';
+            // Gambar: foto asli bila ada, kalau tidak gambar sesuai jenis
+            // (kampung/omega punya gambar sendiri; jenis lain pakai grade A).
+            var imgJatuh = /kampung/i.test(nama) ? '../../assets/img/prod_kampung.png' : (/omega/i.test(nama) ? '../../assets/img/prod_omega.png' : '../../assets/img/prod_grade_a.png');
+            var img = pr.gambar ? '../../assets/img/' + pr.gambar : imgJatuh;
             return '<article class="product-card" data-id="' + pr.id + '" data-jenis="' + jenis + '" data-grade="' + grade + '">'
               + '<div class="product-img-box"><img src="' + img + '" alt="' + nama + '" class="product-cover-img"></div>'
               + '<div class="product-card-body">'

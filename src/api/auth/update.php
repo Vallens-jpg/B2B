@@ -40,6 +40,7 @@ try {
     $telepon = trim((string) ($input['telepon'] ?? ''));
     $kota = trim((string) ($input['kota'] ?? ''));
     $alamat = trim((string) ($input['alamat'] ?? ''));
+    $provinsi = trim((string) ($input['provinsi'] ?? ''));
     // NIB/NPWP hanya untuk perusahaan; panjang dibatasi kolom database.
     $nib = trim((string) ($input['nib'] ?? ''));
     $npwp = trim((string) ($input['npwp'] ?? ''));
@@ -54,10 +55,11 @@ try {
             . ' atas_nama = COALESCE(NULLIF(?, \'\'), atas_nama),'
             . ' telepon = COALESCE(NULLIF(?, \'\'), telepon),'
             . ' kota = COALESCE(NULLIF(?, \'\'), kota),'
-            . ' alamat = COALESCE(NULLIF(?, \'\'), alamat)'
+            . ' alamat = COALESCE(NULLIF(?, \'\'), alamat),'
+            . ' provinsi = COALESCE(NULLIF(?, \'\'), provinsi)'
             . ' WHERE id_pembeli = ?'
         );
-        $stmt->execute([$nama, $namaBank, $noRek, $atasNama, $telepon, $kota, $alamat, (int) $profil['id_pembeli']]);
+        $stmt->execute([$nama, $namaBank, $noRek, $atasNama, $telepon, $kota, $alamat, $provinsi, (int) $profil['id_pembeli']]);
     } elseif ($role === 'perusahaan' && !empty($profil['id_perusahaan'])) {
         $stmt = $pdo->prepare(
             'UPDATE perusahaan SET nama_perusahaan = ?,'
@@ -67,11 +69,12 @@ try {
             . ' telepon = COALESCE(NULLIF(?, \'\'), telepon),'
             . ' kota = COALESCE(NULLIF(?, \'\'), kota),'
             . ' alamat = COALESCE(NULLIF(?, \'\'), alamat),'
+            . ' provinsi = COALESCE(NULLIF(?, \'\'), provinsi),'
             . ' nib = COALESCE(NULLIF(?, \'\'), nib),'
             . ' npwp = COALESCE(NULLIF(?, \'\'), npwp)'
             . ' WHERE id_perusahaan = ?'
         );
-        $stmt->execute([$nama, $namaBank, $noRek, $atasNama, $telepon, $kota, $alamat, $nib, $npwp, (int) $profil['id_perusahaan']]);
+        $stmt->execute([$nama, $namaBank, $noRek, $atasNama, $telepon, $kota, $alamat, $provinsi, $nib, $npwp, (int) $profil['id_perusahaan']]);
     } elseif ($role === 'admin' && !empty($profil['id_admin'])) {
         $stmt = $pdo->prepare('UPDATE admin SET nama = ? WHERE id_admin = ?');
         $stmt->execute([$nama, (int) $profil['id_admin']]);
@@ -97,6 +100,7 @@ json_ok([
     'telepon' => $telepon ?? '',
     'kota' => $kota ?? '',
     'alamat' => $alamat ?? '',
+    'provinsi' => $provinsi ?? '',
     'nib' => $nib ?? '',
     'npwp' => $npwp ?? '',
 ]);

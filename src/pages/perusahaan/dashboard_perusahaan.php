@@ -38,6 +38,12 @@
       --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
+    /* Transisi halaman: fade-in halus saat pindah halaman. */
+    @keyframes staplr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      body { animation: staplr-fade-in 0.25s ease-out; }
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -5030,7 +5036,7 @@
               <h2 class="profile-card-title">Informasi Usaha</h2>
               <div class="profile-field-grid">
                 <div class="profile-field">
-                  <label class="profile-label" for="profileNamaUsaha">Nama Usaha</label>
+                  <label class="profile-label" for="profileNamaUsaha">Nama Perusahaan</label>
                   <input class="profile-input" id="profileNamaUsaha" type="text" value="">
                 </div>
                 <div class="profile-field">
@@ -5048,6 +5054,10 @@
                 <div class="profile-field full">
                   <label class="profile-label" for="profileAlamat">Alamat Lengkap</label>
                   <input class="profile-input" id="profileAlamat" type="text" value="">
+                </div>
+                <div class="profile-field">
+                  <label class="profile-label" for="profileProvinsi">Provinsi</label>
+                  <input class="profile-input" id="profileProvinsi" type="text" value="">
                 </div>
                 <div class="profile-field">
                   <label class="profile-label" for="profileNibInput">NIB</label>
@@ -5693,6 +5703,15 @@
           </div>
         </div>
 
+        <!-- Row 4: Foto Produk (opsional; bila kosong dipakai gambar sesuai jenis) -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="inputFotoProduk">Foto Produk (opsional)</label>
+            <input type="file" class="form-input" id="inputFotoProduk" accept="image/jpeg,image/png,image/webp">
+            <p class="modal-subtitle" style="margin-top:6px;">JPG, PNG, atau WebP, maksimal 5 MB.</p>
+          </div>
+        </div>
+
         <!-- Action Buttons -->
         <div class="modal-actions">
           <button type="button" class="btn-modal-cancel" onclick="closeProductModal()">Batal</button>
@@ -5971,7 +5990,8 @@
               // disimpan api/produk/simpan.php, jadi ditampilkan '-' saja
               // (sebelumnya '10 kg' karangan untuk semua produk).
               minOrder: '—',
-              satuan: 'kg'
+              satuan: 'kg',
+              gambar: pr.gambar || ''
             };
           });
           renderProductsTable();
@@ -6656,25 +6676,47 @@
       // Stok tampil format Indonesia ("1.200 kg"): hapus titik pemisah ribuan
       // DULU sebelum parseFloat — kalau tidak, "1.200" terbaca 1,2 kg.
       var stokNum = parseFloat(String(productPayload.stok).replace(/\./g, '').replace(',', '.').replace(/[^0-9.]/g, '')) || 0;
-      fetch('../../api/produk/simpan.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: produkId,
-          nama: namaProduk,
-          deskripsi: deskripsiLama,
-          harga_per_kg: hargaNum,
-          stok_kg: stokNum,
-          satuan: 'kg'
+      // Foto produk (opsional): bila dipilih, unggah dulu, lalu simpan
+      // produk dengan nama file-nya; bila tidak dipilih, pertahankan
+      // foto lama (mode edit) atau biarkan kosong (produk baru).
+      var gambarLama = (produkId && PRODUCTS_DATA[index] && PRODUCTS_DATA[index].gambar) ? PRODUCTS_DATA[index].gambar : '';
+      var inputFoto = document.getElementById('inputFotoProduk');
+      var fileFoto = inputFoto && inputFoto.files && inputFoto.files[0] ? inputFoto.files[0] : null;
+      function kirimSimpan(gambarBaru) {
+        fetch('../../api/produk/simpan.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: produkId,
+            nama: namaProduk,
+            deskripsi: deskripsiLama,
+            harga_per_kg: hargaNum,
+            stok_kg: stokNum,
+            satuan: 'kg',
+            gambar: gambarBaru || gambarLama
+          })
         })
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (!res.ok) { showToast('Gagal menyimpan: ' + (res.error || 'tidak diketahui')); return; }
-          showToast(produkId ? 'Detail produk berhasil diperbarui' : 'Produk baru berhasil ditambahkan');
-          muatProdukPerusahaan();
-        })
-        .catch(function () { showToast('Gagal menyimpan produk. Pastikan sudah login sebagai perusahaan.'); });
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res.ok) { showToast('Gagal menyimpan: ' + (res.error || 'tidak diketahui')); return; }
+            showToast(produkId ? 'Detail produk berhasil diperbarui' : 'Produk baru berhasil ditambahkan');
+            muatProdukPerusahaan();
+          })
+          .catch(function () { showToast('Gagal menyimpan produk. Pastikan sudah login sebagai perusahaan.'); });
+      }
+      if (fileFoto) {
+        var dataFoto = new FormData();
+        dataFoto.append('foto', fileFoto);
+        fetch('../../api/produk/upload_foto.php', { method: 'POST', body: dataFoto })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res.ok) { showToast('Gagal mengunggah foto: ' + (res.error || 'tidak diketahui')); return; }
+            kirimSimpan(res.data.foto || '');
+          })
+          .catch(function () { showToast('Gagal mengunggah foto produk.'); });
+      } else {
+        kirimSimpan('');
+      }
 
       closeProductModal();
     }
@@ -6702,6 +6744,7 @@
       'profileTelepon',
       'profileKota',
       'profileAlamat',
+      'profileProvinsi',
       'profileBank',
       'profileNoRek',
       'profileAtasNama'
@@ -6747,6 +6790,7 @@
           isi('profileTelepon', res.data.telepon || '');
           isi('profileKota', res.data.kota || '');
           isi('profileAlamat', res.data.alamat || '');
+          isi('profileProvinsi', res.data.provinsi || '');
           isi('profileBank', res.data.nama_bank || '');
           isi('profileNoRek', res.data.no_rekening || '');
           isi('profileAtasNama', res.data.atas_nama || nama);
@@ -6805,7 +6849,7 @@
       }
 
       // Semua kolom profil tersimpan lewat api/auth/update.php
-      // (nama, email, telepon, kota, alamat, bank, nomor rekening, atas nama).
+      // (nama, email, telepon, kota, alamat, provinsi, bank, nomor rekening, atas nama).
       const ambil = function (id) {
         const el = document.getElementById(id);
         return el ? el.value.trim() : '';
@@ -6819,6 +6863,7 @@
           telepon: ambil('profileTelepon'),
           kota: ambil('profileKota'),
           alamat: ambil('profileAlamat'),
+          provinsi: ambil('profileProvinsi'),
           nama_bank: ambil('profileBank'),
           no_rekening: ambil('profileNoRek'),
           atas_nama: ambil('profileAtasNama')

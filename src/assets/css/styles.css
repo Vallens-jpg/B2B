@@ -37,6 +37,12 @@ body {
   color: var(--text-dark);
 }
 
+/* Transisi halaman: fade-in halus saat pindah halaman. */
+@keyframes staplr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  body { animation: staplr-fade-in 0.25s ease-out; }
+}
+
 /* ==========================================================================
    Page 1: Login (Masuk) Split Screen Layout
    ========================================================================== */
@@ -1999,6 +2005,23 @@ body {
 
 .btn-tinjau-active:hover {
   background-color: var(--primary-navy-hover);
+}
+
+.btn-lihat-detail {
+  display: inline-block;
+  padding: 0.45rem 0.95rem;
+  background-color: var(--primary-navy);
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+  box-shadow: 0 4px 10px rgba(21, 44, 78, 0.18);
+}
+.btn-lihat-detail:hover {
+  background-color: var(--primary-navy-hover);
+  color: #ffffff;
 }
 
 @media (max-width: 640px) {
