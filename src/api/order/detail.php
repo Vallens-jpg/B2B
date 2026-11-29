@@ -86,4 +86,11 @@ $order['rating'] = $order['rating'] !== null ? (int) $order['rating'] : null;
 // perusahaan, jadi fee TIDAK ditambahkan ke total bayar pembeli.
 $order['total_bayar'] = (float) $order['total'];
 
-json_ok(['order' => $order, 'riwayat' => $riwayat, 'tombol' => $tombol]);
+// Mode simulasi: bayar.php hanya menandai dibayar langsung bila kunci Xendit
+// kosong DAN DEMO_MODE=true (lihat bayar.php). Flag ini dipakai halaman
+// detail pesanan untuk menampilkan modal simulasi + invoice, bukan redirect
+// ke halaman invoice Xendit.
+$bayarSimulasi = trim((string) (getenv('XENDIT_SECRET_KEY') ?: '')) === ''
+    && strtolower(trim((string) (getenv('DEMO_MODE') ?: ''))) === 'true';
+
+json_ok(['order' => $order, 'riwayat' => $riwayat, 'tombol' => $tombol, 'bayar_simulasi' => $bayarSimulasi]);
