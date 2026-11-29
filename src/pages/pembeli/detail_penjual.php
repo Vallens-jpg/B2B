@@ -128,7 +128,6 @@
       </div>
       <div class="merchant-action-buttons">
         <button type="button" class="btn-hubungi-penjual" id="btnHubungiPenjual">Hubungi Penjual</button>
-        <button type="button" class="btn-bagikan-profil" id="btnBagikanProfil">Bagikan Profil</button>
       </div>
     </div>
 
@@ -254,11 +253,13 @@
             var grade = /grade a/i.test(nama) ? 'grade-a' : (/grade b/i.test(nama) ? 'grade-b' : (/grade c/i.test(nama) ? 'grade-c' : ''));
             var badge = /grade a/i.test(nama) ? 'Grade A' : (/grade b/i.test(nama) ? 'Grade B' : (/grade c/i.test(nama) ? 'Grade C' : ''));
             // Gambar: foto asli bila ada, kalau tidak gambar sesuai jenis
-            // (kampung/omega punya gambar sendiri; jenis lain pakai grade A).
-            var imgJatuh = /kampung/i.test(nama) ? '../../assets/img/prod_kampung.png' : (/omega/i.test(nama) ? '../../assets/img/prod_omega.png' : '../../assets/img/prod_grade_a.png');
+            // (kampung/omega/bebek punya gambar sendiri; jenis lain pakai
+            // grade A). prod_bebek.png belum ada di repo — sampai ada,
+            // onerror di bawah menjaga gambar jatuh ke grade A, bukan rusak.
+            var imgJatuh = /kampung/i.test(nama) ? '../../assets/img/prod_kampung.png' : (/omega/i.test(nama) ? '../../assets/img/prod_omega.png' : (/bebek/i.test(nama) ? '../../assets/img/prod_bebek.png' : '../../assets/img/prod_grade_a.png'));
             var img = pr.gambar ? '../../assets/img/' + pr.gambar : imgJatuh;
             return '<article class="product-card" data-id="' + pr.id + '" data-jenis="' + jenis + '" data-grade="' + grade + '">'
-              + '<div class="product-img-box"><img src="' + img + '" alt="' + nama + '" class="product-cover-img"></div>'
+              + '<div class="product-img-box"><img src="' + img + '" alt="' + nama + '" class="product-cover-img" onerror="this.onerror=null;this.src=\'../../assets/img/prod_grade_a.png\';"></div>'
               + '<div class="product-card-body">'
               + (badge ? '<span class="badge-grade ' + grade + '"><span class="badge-dot-inner"></span> ' + badge + '</span>' : '')
               + '<h4 class="product-item-title">' + nama + '</h4>'
@@ -365,21 +366,6 @@
         dpToastEl.style.transform = 'translateX(-50%) translateY(20px)';
       }, 3000);
     }
-    function dpSalin(teks, pesanOk) {
-      function done(ok) { dpShowToast(ok ? pesanOk : 'Gagal menyalin. Salin manual: ' + teks); }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(teks).then(function () { done(true); }, function () { done(false); });
-      } else {
-        var ta = document.createElement('textarea');
-        ta.value = teks;
-        document.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta);
-        done(ok);
-      }
-    }
     // Hubungi Penjual: email penjual asli dari API. Chat di dalam
     // aplikasi belum ada — itu butuh fitur pesan tersendiri.
     var btnHubungi = document.getElementById('btnHubungiPenjual');
@@ -391,13 +377,7 @@
         dpShowToast('Membuka aplikasi email untuk menghubungi penjual…');
       });
     }
-    // Bagikan Profil: salin tautan halaman ini.
-    var btnBagikan = document.getElementById('btnBagikanProfil');
-    if (btnBagikan) {
-      btnBagikan.addEventListener('click', function () {
-        dpSalin(window.location.href, 'Tautan profil disalin ke clipboard.');
-      });
-    }
+    // (Tombol Bagikan Profil dihapus 2026-11-29 — revisi putaran 2.)
   </script>
   <div id="dpToast" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9999;"></div>
   <script>
