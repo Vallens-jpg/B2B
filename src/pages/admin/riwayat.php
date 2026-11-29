@@ -1684,10 +1684,9 @@
         showToast('Bukti transfer tidak tersedia — pembayaran masih mode demo.');
       });
 
-      // Admin Profile Handler
-      adminProfileBtn.addEventListener('click', () => {
-        toggleAdminDropdown(event);
-      });
+      // Catatan: pengikat klik tombol profil ada di script "Popup profil admin"
+      // di bawah — jangan tambah di sini, dua pengikat membuat dropdown dibuka
+      // lalu langsung ditutup lagi.
 
       // Initial Render: muat dari API
       muatRiwayatAdmin();

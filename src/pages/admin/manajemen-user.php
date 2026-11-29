@@ -1709,10 +1709,9 @@
         showToast('Menampilkan ' + users.length + ' user (halaman 1 dari 1).', 'info');
       });
 
-      // Admin Profile button
-      adminProfileBtn.addEventListener('click', function() {
-        toggleAdminDropdown(event);
-      });
+      // Catatan: pengikat klik tombol profil ada di script "Popup profil admin"
+      // di bawah — jangan tambah di sini, dua pengikat membuat dropdown dibuka
+      // lalu langsung ditutup lagi.
 
       // Initial Render
       renderTable();

@@ -925,13 +925,10 @@
         showToast('Menampilkan ' + DISPUTE_LIST.length + ' dispute (halaman 1 dari 1)');
       });
 
-      // 3. Topbar Profile button event
+      // Catatan: pengikat klik tombol profil ada di script "Popup profil admin"
+      // di bawah — jangan tambah di sini, dua pengikat membuat dropdown dibuka
+      // lalu langsung ditutup lagi.
       const adminProfileBtn = document.getElementById('adminProfileBtn');
-      if (adminProfileBtn) {
-        adminProfileBtn.addEventListener('click', () => {
-          toggleAdminDropdown(event);
-        });
-      }
 
       // Initial render: muat dari API
       muatDisputeAdmin();
