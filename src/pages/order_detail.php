@@ -72,7 +72,7 @@
     /* Step cards row */
     .dp-steps-row {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 0.75rem;
     }
 
@@ -713,7 +713,7 @@
             <circle cx="12" cy="12" r="9"/>
             <path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span id="saatIniText">Saat ini: Menunggu Pembayaran</span>
+          <span id="saatIniText">Saat ini: Menunggu Konfirmasi</span>
         </div>
       </div>
 
@@ -725,7 +725,7 @@
             <div class="dp-step-num active-num">1</div>
             <span class="dp-step-status aktif">Aktif</span>
           </div>
-          <div class="dp-step-label aktif-label">Menunggu Pembayaran</div>
+          <div class="dp-step-label aktif-label">Menunggu Konfirmasi</div>
         </div>
 
         <!-- Step 2 -->
@@ -734,7 +734,7 @@
             <div class="dp-step-num pending-num">2</div>
             <span class="dp-step-status menunggu">Menunggu</span>
           </div>
-          <div class="dp-step-label pending-label">Diproses</div>
+          <div class="dp-step-label pending-label">Menunggu Pembayaran</div>
         </div>
 
         <!-- Step 3 -->
@@ -743,13 +743,22 @@
             <div class="dp-step-num pending-num">3</div>
             <span class="dp-step-status menunggu">Menunggu</span>
           </div>
-          <div class="dp-step-label pending-label">Dikirim</div>
+          <div class="dp-step-label pending-label">Diproses</div>
         </div>
 
-        <!-- Step 4: Menunggu -->
+        <!-- Step 4 -->
         <div class="dp-step-card pending" id="step4">
           <div class="dp-step-top">
             <div class="dp-step-num pending-num">4</div>
+            <span class="dp-step-status menunggu">Menunggu</span>
+          </div>
+          <div class="dp-step-label pending-label">Dikirim</div>
+        </div>
+
+        <!-- Step 5: Menunggu -->
+        <div class="dp-step-card pending" id="step5">
+          <div class="dp-step-top">
+            <div class="dp-step-num pending-num">5</div>
             <span class="dp-step-status menunggu">Menunggu</span>
           </div>
           <div class="dp-step-label pending-label">Diterima</div>
@@ -914,15 +923,15 @@
     const orderIdParam = urlParams.get('id');
     // Nilai diisi dari API (?id=); tanpa id, biarkan '—'.
     // Progres pesanan mengikuti status asli dari database.
-    // Tahapan: 0 Menunggu Pembayaran, 1 Diproses, 2 Dikirim, 3 Diterima.
+    // Tahapan: 0 Menunggu Konfirmasi, 1 Menunggu Pembayaran, 2 Diproses, 3 Dikirim, 4 Diterima.
     function updateProgress(status) {
       var labelStatus = { menunggu_konfirmasi: 'Menunggu Konfirmasi', menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
-      var tahap = { menunggu_konfirmasi: 0, menunggu_bayar: 0, dibayar: 1, diproses: 1, dikirim: 2, diterima: 3, selesai: 4, dibatalkan: -1 };
+      var tahap = { menunggu_konfirmasi: 0, menunggu_bayar: 1, dibayar: 2, diproses: 2, dikirim: 3, diterima: 4, selesai: 5, dibatalkan: -1 };
       var cur = (tahap[status] !== undefined) ? tahap[status] : 0;
       var saatIni = document.getElementById('saatIniText');
       if (saatIni) saatIni.innerText = 'Saat ini: ' + (labelStatus[status] || status);
       var checkSvg = '<div class="dp-step-check"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
-      for (var i = 1; i <= 4; i++) {
+      for (var i = 1; i <= 5; i++) {
         var card = document.getElementById('step' + i);
         if (!card) continue;
         var top = card.querySelector('.dp-step-top');
@@ -936,7 +945,7 @@
           card.className = 'dp-step-card pending';
           if (top) top.innerHTML = '<div class="dp-step-num pending-num">' + i + '</div><span class="dp-step-status menunggu">Menunggu</span>';
           if (label) label.className = 'dp-step-label pending-label';
-        } else if (i === cur + 1 && cur < 4) {
+        } else if (i === cur + 1 && cur < 5) {
           card.className = 'dp-step-card active';
           if (top) top.innerHTML = '<div class="dp-step-num active-num">' + i + '</div><span class="dp-step-status aktif">Aktif</span>';
           if (label) label.className = 'dp-step-label aktif-label';
