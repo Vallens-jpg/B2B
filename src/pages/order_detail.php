@@ -696,14 +696,8 @@
   <!-- Main Content -->
   <div class="dp-container">
 
-    <!-- Top Navigation Row ke Daftar Pesanan -->
+    <!-- Top Navigation Row -->
     <div class="dp-top-nav-row">
-      <a href="pembeli/order_list.php" class="dp-link-daftar-pesanan">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-        <span>Ke Halaman Daftar Pesanan</span>
-      </a>
       <span class="dp-order-id-badge" id="orderIdBadge">—</span>
     </div>
 
@@ -864,15 +858,6 @@
   <!-- Bottom Action Bar -->
   <div class="dp-action-bar">
     <div class="dp-action-bar-inner">
-      <a href="pembeli/order_list.php" class="btn-daftar-pesanan" id="btnDaftarPesanan">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-          <rect x="9" y="3" width="6" height="4" rx="1"/>
-          <path d="M9 12h6"/>
-          <path d="M9 16h6"/>
-        </svg>
-        Daftar Pesanan
-      </a>
       <button class="btn-dispute" onclick="ajukanDispute()">
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9"/>
@@ -941,8 +926,14 @@
       }
     }
 
+    // Peran yang login (dari me.php) — tombol aksi pembeli (Bayar, Batalkan,
+    // Konfirmasi Diterima, Ulasan, Ajukan Dispute) hanya tampil untuk pembeli.
+    // Peran diambil dulu, baru data pesanan dimuat, supaya tombol itu tidak
+    // sempat tampil saat halaman dibuka admin/perusahaan.
+    var peranLogin = 'pembeli';
     // Kalau dibuka dengan ?id=, ambil order asli dari database.
-    if (orderIdParam) {
+    function muatDetailPesanan() {
+      if (!orderIdParam) return;
       fetch('../api/order/detail.php?id=' + encodeURIComponent(orderIdParam))
         .then(function (r) { return r.json(); })
         .then(function (res) {
@@ -963,12 +954,12 @@
           var btnBayar = document.getElementById('btnBayar');
           var btnBatal = document.getElementById('btnBatalkan');
           var btnTerima = document.getElementById('btnTerima');
-          if (btnBayar && o.status === 'menunggu_bayar') btnBayar.style.display = '';
-          if (btnBatal && (o.status === 'menunggu_bayar' || o.status === 'dibayar')) btnBatal.style.display = '';
-          if (btnTerima && (o.status === 'dikirim' || o.status === 'diterima')) btnTerima.style.display = '';
+          if (btnBayar && peranLogin === 'pembeli' && o.status === 'menunggu_bayar') btnBayar.style.display = '';
+          if (btnBatal && peranLogin === 'pembeli' && (o.status === 'menunggu_bayar' || o.status === 'dibayar')) btnBatal.style.display = '';
+          if (btnTerima && peranLogin === 'pembeli' && (o.status === 'dikirim' || o.status === 'diterima')) btnTerima.style.display = '';
           var sudahUlas = o.rating !== null && o.rating !== undefined;
           var btnUlasan = document.getElementById('btnUlasan');
-          if (btnUlasan && o.status === 'selesai' && !sudahUlas) btnUlasan.style.display = '';
+          if (btnUlasan && peranLogin === 'pembeli' && o.status === 'selesai' && !sudahUlas) btnUlasan.style.display = '';
           // Ulasan yang sudah tersimpan: tampilkan di kartu, tombol disembunyikan.
           var ulasanCard = document.getElementById('ulasanCard');
           if (ulasanCard) {
@@ -1022,17 +1013,22 @@
         })
         .catch(function () { /* biarkan tampilan statis kalau API gagal */ });
     }
+    // Ambil peran dulu, baru muat data pesanan. Bukan pembeli: sembunyikan
+    // tombol Ajukan Dispute dan arahkan tombol kembali ke halaman perannya.
+    fetch('../api/auth/me.php').then(function (r) { return r.json(); }).then(function (res) {
+      if (res && res.ok && res.data && res.data.role) peranLogin = res.data.role;
+      if (peranLogin !== 'pembeli') {
+        var btnDispute = document.querySelector('button[onclick="ajukanDispute()"]');
+        if (btnDispute) btnDispute.style.display = 'none';
+        var bl = document.getElementById('backLink');
+        if (bl) bl.href = peranLogin === 'admin' ? 'admin/riwayat.php' : 'perusahaan/dashboard_perusahaan.php';
+      }
+    }).catch(function () {}).then(function () { muatDetailPesanan(); });
 
-    // Back link — dinamis sesuai asal halaman
-    const fromPage = urlParams.get('from');
-    let fallbackDpes = 'pembeli/order_list.php';
-    if (fromPage === 'pesanan') {
-      document.getElementById('backLink').href = 'pembeli/order_list.php';
-    } else {
-      document.getElementById('backLink').href = 'pembeli/order_list.php';
-    }
-
-    const dpesBackBtn = document.getElementById('backLink');
+    // Back link — satu tombol kembali. Klik mengutamakan history.back();
+    // kalau tidak ada riwayat, pakai href tombol (sudah diisi sesuai peran
+    // di atas: admin ke riwayat, perusahaan ke dashboard, pembeli ke daftar).
+    var dpesBackBtn = document.getElementById('backLink');
     if (dpesBackBtn) {
       dpesBackBtn.addEventListener('click', function(e) {
         e.preventDefault();
@@ -1041,7 +1037,7 @@
         } else if (document.referrer && document.referrer !== window.location.href) {
           window.location.href = document.referrer;
         } else {
-          window.location.href = fallbackDpes;
+          window.location.href = dpesBackBtn.href;
         }
       });
     }
@@ -1183,6 +1179,11 @@
         var inisial = nama.trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase();
         document.querySelectorAll('.user-avatar-circle, .ulasan-user-avatar, .pd-user-avatar').forEach(function (el) { el.textContent = inisial; });
         document.querySelectorAll('.user-name-text').forEach(function (el) { el.textContent = nama; });
+        // Label peran di dropdown jangan hardcode "Pembeli (Buyer)".
+        var peran = res.data.role || '';
+        var labelPeran = peran === 'admin' ? 'Admin' : (peran === 'perusahaan' ? 'Perusahaan' : 'Pembeli (Buyer)');
+        document.querySelectorAll('.buyer-dropdown-name').forEach(function (el) { el.textContent = nama; });
+        document.querySelectorAll('.buyer-dropdown-role').forEach(function (el) { el.textContent = labelPeran; });
       }).catch(function () {});
     })();
   </script>

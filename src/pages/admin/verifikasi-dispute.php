@@ -1198,6 +1198,9 @@
     document.addEventListener('click', function(e) {
       if (!e.target.closest('.topbar-actions')) closeAdminDropdown();
     });
+    document.getElementById('adminProfileBtn').addEventListener('click', function(e) {
+      toggleAdminDropdown(e);
+    });
     document.getElementById('btnLogout').addEventListener('click', function() {
       // Langsung keluar tanpa confirm(): dialog bawaan browser membuat
       // halaman menggantung dan menghalangi logout.
