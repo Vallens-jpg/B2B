@@ -172,7 +172,6 @@
             <svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
             <ul class="dropdown-menu" id="menuGrade">
               <li onclick="setFilter(event,'grade','semua','Semua Grade')">Semua Grade</li>
-              <li onclick="setFilter(event,'grade','premium','Premium')">Premium</li>
               <li onclick="setFilter(event,'grade','grade-a','Grade A')">Grade A</li>
               <li onclick="setFilter(event,'grade','grade-b','Grade B')">Grade B</li>
               <li onclick="setFilter(event,'grade','grade-c','Grade C')">Grade C</li>
@@ -243,13 +242,13 @@
           grid.innerHTML = res.data.produk.map(function (pr, i) {
             var nama = pr.nama || '';
             var jenis = /kampung/i.test(nama) ? 'kampung' : (/omega/i.test(nama) ? 'omega' : 'ras');
-            var grade = /grade a/i.test(nama) ? 'grade-a' : (/grade b/i.test(nama) ? 'grade-b' : (/grade c/i.test(nama) ? 'grade-c' : 'premium'));
-            var badge = /grade a/i.test(nama) ? 'Grade A' : (/grade b/i.test(nama) ? 'Grade B' : (/grade c/i.test(nama) ? 'Grade C' : 'Premium'));
+            var grade = /grade a/i.test(nama) ? 'grade-a' : (/grade b/i.test(nama) ? 'grade-b' : (/grade c/i.test(nama) ? 'grade-c' : ''));
+            var badge = /grade a/i.test(nama) ? 'Grade A' : (/grade b/i.test(nama) ? 'Grade B' : (/grade c/i.test(nama) ? 'Grade C' : ''));
             var img = pr.gambar ? '../../assets/img/' + pr.gambar : '../../assets/img/prod_grade_a.png';
             return '<article class="product-card" data-id="' + pr.id + '" data-jenis="' + jenis + '" data-grade="' + grade + '">'
               + '<div class="product-img-box"><img src="' + img + '" alt="' + nama + '" class="product-cover-img"></div>'
               + '<div class="product-card-body">'
-              + '<span class="badge-grade ' + grade + '"><span class="badge-dot-inner"></span> ' + badge + '</span>'
+              + (badge ? '<span class="badge-grade ' + grade + '"><span class="badge-dot-inner"></span> ' + badge + '</span>' : '')
               + '<h4 class="product-item-title">' + nama + '</h4>'
               + '<div class="product-price-display">Rp ' + Number(pr.harga_per_kg).toLocaleString('id-ID') + ' <span>/ kg</span></div>'
               + '<button type="button" class="btn-product-detail" onclick="requestProduct(this)">Lihat Detail</button>'
