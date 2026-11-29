@@ -10,6 +10,7 @@ try {
     // lebih dari satu akun per perusahaan jadi diambil MAX agar tidak menggandakan
     // baris produk); total_stok = jumlah baris stok TERBARU per produk.
     $select = "SELECT per.id_perusahaan AS id, per.nama_perusahaan AS nama, MAX(u.email) AS email, NULL AS created_at, "
+        . "per.alamat AS alamat, per.kota AS kota, per.provinsi AS provinsi, "
         . "COUNT(pr.id_produk) AS jumlah_produk, "
         . "MIN(pr.harga_standar) AS harga_termurah, SUM(s.jumlah_stok) AS total_stok, "
         . "GROUP_CONCAT(pr.nama_produk ORDER BY pr.id_produk SEPARATOR ', ') AS produk_nama "

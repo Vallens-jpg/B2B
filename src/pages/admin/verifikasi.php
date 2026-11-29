@@ -27,6 +27,12 @@
       --shadow-card: 0 2px 12px -2px rgba(18, 47, 81, 0.04);
     }
 
+    /* Transisi halaman: fade-in halus saat pindah halaman. */
+    @keyframes staplr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      body { animation: staplr-fade-in 0.25s ease-out; }
+    }
+
     /* ==========================================================
        STAPLR ADMIN - VERIFIKASI PERUSAHAAN (PIXEL-PERFECT REPLICA)
        Reference: assets/tampilan admin/2. Admin Verifikasi Perusahaan.png

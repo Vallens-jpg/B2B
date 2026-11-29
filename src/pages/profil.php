@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Staplr - Profil Pengguna</title>
-  <link rel="stylesheet" href="../assets/css/styles.css?v=20261125">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261129">
   <style>
     /* ==========================================================================
        Halaman Profil Pengguna Styles
@@ -360,11 +360,11 @@
 
         <!-- 1. Informasi Usaha Card -->
         <div class="profil-card">
-          <h2 class="profil-section-heading">Informasi Usaha</h2>
+          <h2 class="profil-section-heading" id="judulInfoUsaha">Informasi Usaha</h2>
 
           <div class="form-row-two-col">
             <div class="form-group-item">
-              <label for="namaUsaha" class="profil-input-label">Nama Usaha</label>
+              <label for="namaUsaha" class="profil-input-label" id="labelNamaUsaha">Nama Usaha</label>
               <input type="text" id="namaUsaha" class="profil-input-field" value="">
             </div>
             <div class="form-group-item">
@@ -384,6 +384,28 @@
             </div>
           </div>
 
+        </div>
+
+        <!-- 1b. Lokasi (hanya perusahaan; tampil di Detail Penjual & filter Dashboard Pembeli) -->
+        <div class="profil-card" id="lokasiCard" style="display:none;">
+          <h2 class="profil-section-heading">Lokasi</h2>
+
+          <div class="form-row-two-col">
+            <div class="form-group-item">
+              <label for="alamatUsaha" class="profil-input-label">Alamat</label>
+              <input type="text" id="alamatUsaha" class="profil-input-field" value="" placeholder="Contoh: Jl. Merdeka No. 12">
+            </div>
+            <div class="form-group-item">
+              <label for="kotaUsaha" class="profil-input-label">Kota / Kabupaten</label>
+              <input type="text" id="kotaUsaha" class="profil-input-field" value="" placeholder="Contoh: Madiun">
+            </div>
+          </div>
+
+          <div class="form-row-two-col">
+            <div class="form-group-item">
+              <label for="provinsiUsaha" class="profil-input-label">Provinsi</label>
+              <input type="text" id="provinsiUsaha" class="profil-input-field" value="" placeholder="Contoh: Jawa Timur">
+            </div>
           </div>
 
         </div>
@@ -417,7 +439,7 @@
 
         <!-- Bottom Action Buttons -->
         <div class="profil-action-buttons">
-          <a href="pembeli/dashboard_buyer.php" class="btn-profil-batal">Batal</a>
+          <a href="pembeli/dashboard_buyer.php" class="btn-profil-batal" id="btnProfilBatal">Batal</a>
           <button type="button" class="btn-profil-simpan" onclick="simpanProfil()">
             Simpan Perubahan
           </button>
@@ -483,6 +505,35 @@
             const npwpEl = document.getElementById('npwpUsaha');
             if (npwpEl) npwpEl.value = u.npwp || '';
           }
+          // Lokasi: hanya perusahaan.
+          if (u.role === 'perusahaan') {
+            const lk = document.getElementById('lokasiCard');
+            if (lk) lk.style.display = '';
+            const al = document.getElementById('alamatUsaha');
+            if (al) al.value = u.alamat || '';
+            const kt = document.getElementById('kotaUsaha');
+            if (kt) kt.value = u.kota || '';
+            const pv = document.getElementById('provinsiUsaha');
+            if (pv) pv.value = u.provinsi || '';
+          }
+          // Label nama & judul kartu ikut peran (bukan "Usaha" untuk semua).
+          const labelNama = document.getElementById('labelNamaUsaha');
+          const judulInfo = document.getElementById('judulInfoUsaha');
+          if (u.role === 'perusahaan') {
+            if (labelNama) labelNama.innerText = 'Nama Perusahaan';
+            if (judulInfo) judulInfo.innerText = 'Informasi Usaha';
+          } else if (u.role === 'pembeli') {
+            if (labelNama) labelNama.innerText = 'Nama Lengkap';
+            if (judulInfo) judulInfo.innerText = 'Informasi Pembeli';
+          } else {
+            if (labelNama) labelNama.innerText = 'Nama Lengkap';
+            if (judulInfo) judulInfo.innerText = 'Informasi Akun';
+          }
+          // Tombol Batal kembali ke dashboard sesuai peran.
+          const btnBatal = document.getElementById('btnProfilBatal');
+          if (btnBatal) {
+            btnBatal.href = u.role === 'admin' ? 'admin/dashboard.php' : (u.role === 'perusahaan' ? 'perusahaan/dashboard_perusahaan.php' : 'pembeli/dashboard_buyer.php');
+          }
         })
         .catch(function () { /* biarkan nilai netral bila API gagal */ });
     })();
@@ -516,6 +567,12 @@
       if (nn && nn.style.display !== 'none') {
         payload.nib = document.getElementById('nibUsaha').value.trim();
         payload.npwp = document.getElementById('npwpUsaha').value.trim();
+      }
+      const lk = document.getElementById('lokasiCard');
+      if (lk && lk.style.display !== 'none') {
+        payload.alamat = document.getElementById('alamatUsaha').value.trim();
+        payload.kota = document.getElementById('kotaUsaha').value.trim();
+        payload.provinsi = document.getElementById('provinsiUsaha').value.trim();
       }
       fetch('../api/auth/update.php', {
         method: 'POST',

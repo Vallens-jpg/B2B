@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Staplr - Dashboard Buyer</title>
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261125">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261129">
   <style>
     /* ── Filter Lokasi ── */
     .filter-lokasi-bar {
@@ -70,6 +70,11 @@
     .filter-pill:not(.active) .pill-count {
       background: #F1F5F9;
       color: #6B7280;
+    }
+    .card-lokasi-text {
+      font-size: 0.82rem;
+      color: #6B7280;
+      margin: 0.15rem 0 0.4rem;
     }
   </style></head>
 <body class="dashboard-body">
@@ -174,6 +179,15 @@
     </div>
   </header>
 
+  <!-- Filter Lokasi (pill per kota perusahaan; dibuat dari data API) -->
+  <div class="filter-lokasi-bar" id="filterLokasiBar" style="display:none">
+    <span class="filter-lokasi-label">
+      <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      Lokasi:
+    </span>
+    <div id="filterLokasiPills" style="display:contents;"></div>
+  </div>
+
   <!-- Main Content Grid -->
   <main class="dashboard-main-content">
     <div class="cards-grid-layout" id="sellerCardsContainer">
@@ -276,13 +290,41 @@
             grid.innerHTML = '<p style="text-align:center;padding:2rem;color:#6B7280;">Belum ada penjual.</p>';
             return;
           }
+          // Filter lokasi: pill per kota (dengan jumlah penjual).
+          var kotaHitung = {};
+          items.forEach(function (s) { if (s.kota) kotaHitung[s.kota] = (kotaHitung[s.kota] || 0) + 1; });
+          var barLokasi = document.getElementById('filterLokasiBar');
+          var pillsLokasi = document.getElementById('filterLokasiPills');
+          if (barLokasi && pillsLokasi) {
+            var kotaList = Object.keys(kotaHitung).sort();
+            if (kotaList.length) {
+              barLokasi.style.display = '';
+              pillsLokasi.innerHTML = '<button type="button" class="filter-pill active" data-kota="">Semua Lokasi <span class="pill-count">' + items.length + '</span></button>'
+                + kotaList.map(function (k) {
+                    return '<button type="button" class="filter-pill" data-kota="' + escapeHtml(k) + '">' + escapeHtml(k) + ' <span class="pill-count">' + kotaHitung[k] + '</span></button>';
+                  }).join('');
+              pillsLokasi.querySelectorAll('.filter-pill').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  pillsLokasi.querySelectorAll('.filter-pill').forEach(function (b) { b.classList.remove('active'); });
+                  btn.classList.add('active');
+                  var pilih = btn.getAttribute('data-kota') || '';
+                  document.querySelectorAll('#sellerCardsContainer .seller-card').forEach(function (card) {
+                    card.style.display = (!pilih || card.getAttribute('data-kota') === pilih) ? '' : 'none';
+                  });
+                });
+              });
+            }
+          }
           grid.innerHTML = items.map(function (s) {
             var jenis = s.produk_nama ? s.produk_nama : '—';
             var harga = s.harga_termurah !== null ? ('Mulai dari <strong>' + rupiah(s.harga_termurah) + ' / kg</strong>') : '';
-            return '<article class="seller-card">'
+            var kota = s.kota || '';
+            var lokasi = [s.kota || '', s.provinsi || ''].filter(function (x) { return x; }).join(', ') || 'Lokasi belum diisi';
+            return '<article class="seller-card" data-kota="' + escapeHtml(kota) + '">'
               + '<div class="card-image-wrapper"><img src="../../assets/img/card1.png" alt="' + escapeHtml(s.nama) + '" class="card-cover-img"></div>'
               + '<div class="card-body-content">'
               + '<h2 class="card-title-name">' + escapeHtml(s.nama) + '</h2>'
+              + '<p class="card-lokasi-text">' + escapeHtml(lokasi) + '</p>'
               + '<p class="card-jenis-text"><strong>Jenis:</strong> ' + escapeHtml(jenis) + '</p>'
               + '<div class="card-price-text">' + harga + '</div>'
               + '<a href="detail_penjual.php?id=' + s.id + '" class="btn-detail-penjual">Lihat Detail Penjual</a>'

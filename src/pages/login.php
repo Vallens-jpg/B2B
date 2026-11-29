@@ -19,7 +19,7 @@ if (!empty($_SESSION['user'])) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Staplr - Masuk</title>
-  <link rel="stylesheet" href="../assets/css/styles.css?v=20261125">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261129">
   <style>
     /* Langkah verifikasi OTP (6 kotak, mengikuti pola verifikasi_otp.php). */
     .otp-step { display: none; margin-top: 0.5rem; }

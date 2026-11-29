@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Staplr - Pesanan Disetujui</title>
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261125">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261129">
   <style>
     body.pd-body {
       background-color: #FAF6ED;

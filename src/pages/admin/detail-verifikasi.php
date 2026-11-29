@@ -27,6 +27,12 @@
       --shadow-card: 0 2px 12px -2px rgba(18, 47, 81, 0.04);
     }
 
+    /* Transisi halaman: fade-in halus saat pindah halaman. */
+    @keyframes staplr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      body { animation: staplr-fade-in 0.25s ease-out; }
+    }
+
     /* ==========================================================
        STAPLR ADMIN - DETAIL VERIFIKASI PERUSAHAAN (PIXEL-PERFECT REPLICA)
        Reference: assets/tampilan admin/3. Admin Detail Verifikasi Perusahaan.png
@@ -833,14 +839,14 @@
 
         <!-- 4 Information Tiles Grid -->
         <div class="info-tiles-grid">
-          <!-- Tile 1: Nama Lengkap -->
+          <!-- Tile 1: Nama Perusahaan -->
           <div class="info-tile">
             <div class="tile-head">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                 <circle cx="12" cy="7" r="4"/>
               </svg>
-              <span>NAMA LENGKAP</span>
+              <span>NAMA PERUSAHAAN</span>
             </div>
             <div class="tile-value" id="tileFullName">—</div>
           </div>
