@@ -622,6 +622,32 @@
       background: #f1f5f9;
       color: #0f172a;
     }
+    .dp-confirm-btn.bayar {
+      background: #15803d;
+      color: #fff;
+    }
+    /* Baris rincian di modal simulasi pembayaran. */
+    .dp-sim-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.92rem;
+      color: #334155;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .dp-sim-row:last-of-type {
+      border-bottom: none;
+    }
+    .dp-sim-row b {
+      color: #0f172a;
+      text-align: right;
+    }
+    .dp-sim-note {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin: 0.75rem 0 0;
+    }
     .dp-lightbox-close {
       position: absolute;
       top: 1.25rem;
@@ -962,6 +988,10 @@
     // Peran diambil dulu, baru data pesanan dimuat, supaya tombol itu tidak
     // sempat tampil saat halaman dibuka admin/perusahaan.
     var peranLogin = 'pembeli';
+    // Data pesanan yang sedang dibuka + apakah pembayaran di server ini
+    // berjalan mode simulasi (DEMO_MODE=true, tanpa kunci Xendit).
+    var detailOrder = null;
+    var dpBayarSimulasi = false;
     // Kalau dibuka dengan ?id=, ambil order asli dari database.
     function muatDetailPesanan() {
       if (!orderIdParam) return;
@@ -970,6 +1000,8 @@
         .then(function (res) {
           if (!res.ok) return;
           var o = res.data.order;
+          detailOrder = o;
+          dpBayarSimulasi = res.data.bayar_simulasi === true;
           var labelStatusDetail = { menunggu_konfirmasi: 'Menunggu Konfirmasi', menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
           updateProgress(o.status);
           var badge = document.getElementById('orderIdBadge');
@@ -1106,6 +1138,39 @@
     }
 
     function bayarPesanan() {
+      if (!orderIdParam) return;
+      // Mode demo: tampilkan dulu modal simulasi + invoice, bayar baru jalan
+      // saat pembeli menekan "Bayar (Simulasi)". Mode Xendit: langsung ke
+      // bayar.php (redirect ke halaman invoice Xendit).
+      if (dpBayarSimulasi && detailOrder) {
+        bukaModalSimulasiBayar();
+        return;
+      }
+      kirimBayar();
+    }
+
+    function bukaModalSimulasiBayar() {
+      var o = detailOrder;
+      if (!o) return;
+      document.getElementById('simInvoice').innerText = o.nomor_invoice || '—';
+      document.getElementById('simProduk').innerText = o.nama_produk || '—';
+      document.getElementById('simJumlah').innerText = o.jumlah_kg + ' kg @ Rp ' + Number(o.harga_satuan).toLocaleString('id-ID') + ' / kg';
+      document.getElementById('simTotal').innerText = 'Rp ' + Number(o.total_bayar).toLocaleString('id-ID');
+      var modal = document.getElementById('dpSimulasiBayar');
+      if (modal) modal.classList.add('open');
+    }
+
+    function tutupModalSimulasiBayar() {
+      var modal = document.getElementById('dpSimulasiBayar');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function kirimSimulasiBayar() {
+      tutupModalSimulasiBayar();
+      kirimBayar();
+    }
+
+    function kirimBayar() {
       if (!orderIdParam) return;
       var btn = document.getElementById('btnBayar');
       if (btn) btn.disabled = true;
@@ -1250,6 +1315,20 @@
       <div class="dp-confirm-actions">
         <button type="button" class="dp-confirm-btn tidak" onclick="tutupConfirmBatal()">Tidak</button>
         <button type="button" class="dp-confirm-btn ya" onclick="konfirmasiBatalYa()">Ya, batalkan</button>
+      </div>
+    </div>
+  </div>
+  <div class="dp-confirm" id="dpSimulasiBayar" onclick="if (event.target === this) tutupModalSimulasiBayar()">
+    <div class="dp-confirm-card">
+      <div class="dp-confirm-title">Simulasi Pembayaran</div>
+      <div class="dp-sim-row"><span>Nomor Invoice</span><b id="simInvoice">—</b></div>
+      <div class="dp-sim-row"><span>Produk</span><b id="simProduk">—</b></div>
+      <div class="dp-sim-row"><span>Jumlah</span><b id="simJumlah">—</b></div>
+      <div class="dp-sim-row"><span>Total Bayar</span><b id="simTotal">—</b></div>
+      <p class="dp-sim-note">Mode Demo — ini hanya simulasi, tidak ada uang sungguhan yang berpindah.</p>
+      <div class="dp-confirm-actions" style="margin-top:1rem">
+        <button type="button" class="dp-confirm-btn tidak" onclick="tutupModalSimulasiBayar()">Batal</button>
+        <button type="button" class="dp-confirm-btn bayar" onclick="kirimSimulasiBayar()">Bayar (Simulasi)</button>
       </div>
     </div>
   </div>
