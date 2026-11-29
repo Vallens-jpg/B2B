@@ -1,9 +1,12 @@
 <?php
-// Buat pesanan (produk_id, jumlah kg). Status awal menunggu_bayar, total dihitung server.
-// Skema v2: fee platform 10% dari total (dipotong dari dana perusahaan, bukan dari pembeli); DP 50%.
-// pesanan dibuat lewat rantai permintaan -> penawaran -> pesanan, ketiganya dibuat
-// otomatis berstatus disetujui dalam satu transaksi (tidak ada endpoint persetujuan
-// permintaan di repo ini).
+// Buat pesanan (produk_id, jumlah kg). Status awal menunggu_konfirmasi:
+// perusahaan harus menyetujui dulu lewat api/order/konfirmasi.php, baru
+// pesanan jadi menunggu_bayar dan pembeli bisa membayar.
+// Total dihitung server. Skema v2: fee platform 10% dari total (dipotong dari
+// dana perusahaan, bukan dari pembeli); DP 50%.
+// pesanan dibuat lewat rantai permintaan -> penawaran -> pesanan dalam satu
+// transaksi: permintaan 'terbuka', penawaran 'menunggu', pesanan
+// 'menunggu_konfirmasi' (ketiganya menunggu persetujuan perusahaan).
 require_once __DIR__ . '/../../lib/db.php';
 require_once __DIR__ . '/../../lib/response.php';
 require_once __DIR__ . '/../../lib/auth.php';
@@ -64,15 +67,15 @@ try {
         $stmt->execute([$jumlahKg, (int) $stok['id_stok']]);
     }
 
-    $stmt = $pdo->prepare("INSERT INTO permintaan (id_pembeli, id_produk, jenis_komoditas, tanggal_permintaan, jumlah_permintaan, status) VALUES (?, ?, ?, CURDATE(), ?, 'disetujui')");
+    $stmt = $pdo->prepare("INSERT INTO permintaan (id_pembeli, id_produk, jenis_komoditas, tanggal_permintaan, jumlah_permintaan, status) VALUES (?, ?, ?, CURDATE(), ?, 'terbuka')");
     $stmt->execute([$idPembeli, $produkId, (string) $produk['nama_produk'], $jumlahKg]);
     $permintaanId = (int) $pdo->lastInsertId();
 
-    $stmt = $pdo->prepare("INSERT INTO penawaran (id_permintaan, id_perusahaan, id_produk, tanggal_penawaran, jumlah, harga_satuan, harga_total, status) VALUES (?, ?, ?, CURDATE(), ?, ?, ?, 'disetujui')");
+    $stmt = $pdo->prepare("INSERT INTO penawaran (id_permintaan, id_perusahaan, id_produk, tanggal_penawaran, jumlah, harga_satuan, harga_total, status) VALUES (?, ?, ?, CURDATE(), ?, ?, ?, 'menunggu')");
     $stmt->execute([$permintaanId, (int) $produk['id_perusahaan'], $produkId, $jumlahKg, $hargaSatuan, $total]);
     $penawaranId = (int) $pdo->lastInsertId();
 
-    $stmt = $pdo->prepare("INSERT INTO pesanan (id_penawaran, id_pembeli, id_perusahaan, jumlah, harga_satuan, total_harga, fee_persen, fee_nominal, persen_dp, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu_bayar')");
+    $stmt = $pdo->prepare("INSERT INTO pesanan (id_penawaran, id_pembeli, id_perusahaan, jumlah, harga_satuan, total_harga, fee_persen, fee_nominal, persen_dp, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu_konfirmasi')");
     $stmt->execute([$penawaranId, $idPembeli, (int) $produk['id_perusahaan'], $jumlahKg, $hargaSatuan, $total, $feePersen, $fee, $persenDp]);
     $orderId = (int) $pdo->lastInsertId();
 
@@ -81,7 +84,7 @@ try {
     $stmt->execute([$orderId, $nomorInvoice, $total]);
 
     $stmt = $pdo->prepare('INSERT INTO riwayat_status (id_pesanan, status_lama, status_baru, id_pengguna) VALUES (?, ?, ?, ?)');
-    $stmt->execute([$orderId, null, 'menunggu_bayar', (int) $user['id']]);
+    $stmt->execute([$orderId, null, 'menunggu_konfirmasi', (int) $user['id']]);
     $pdo->commit();
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -96,5 +99,5 @@ json_ok([
     'total' => $total,
     'fee' => $fee,
     'total_bayar' => $totalBayar,
-    'status' => 'menunggu_bayar',
+    'status' => 'menunggu_konfirmasi',
 ]);

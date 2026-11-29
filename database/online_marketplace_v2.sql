@@ -195,8 +195,8 @@ CREATE TABLE pesanan (
   fee_persen         DECIMAL(5,2)  NOT NULL DEFAULT 0,
   fee_nominal        DECIMAL(15,2) NOT NULL DEFAULT 0,  -- dipotong dari dana perusahaan
   persen_dp          DECIMAL(5,2)  NOT NULL DEFAULT 0,
-  status             ENUM('menunggu_bayar','dibayar','diproses','dikirim','diterima','selesai','dibatalkan')
-                     NOT NULL DEFAULT 'menunggu_bayar',
+  status             ENUM('menunggu_konfirmasi','menunggu_bayar','dibayar','diproses','dikirim','diterima','selesai','dibatalkan')
+                     NOT NULL DEFAULT 'menunggu_konfirmasi',
   alasan_batal       TEXT NULL,
   tanggal_diterima   DATE NULL,
   ulasan             TEXT NULL,

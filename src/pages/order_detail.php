@@ -837,6 +837,22 @@
         </div>
       </div>
 
+      <!-- Ditolak perusahaan: hanya tampil kalau pesanan ditolak dengan alasan. -->
+      <div class="dp-info-card" id="tolakCard" style="display:none; margin-top:1.25rem;">
+        <div class="dp-info-title">Ditolak Perusahaan</div>
+        <div class="dp-info-row">
+          <div class="dp-info-label">Alasan</div>
+          <div class="dp-info-value" id="tolakAlasan">—</div>
+        </div>
+        <div class="dp-info-row">
+          <div class="dp-info-label">Ajukan ulang</div>
+          <div class="dp-info-value">Perbaiki pesanan sesuai saran perusahaan, lalu ajukan lagi.</div>
+        </div>
+        <div style="margin-top:0.75rem;">
+          <a href="#" class="btn-konfirmasi-diterima" id="btnAjukanUlang" style="text-decoration:none;">Ajukan Ulang Pesanan</a>
+        </div>
+      </div>
+
     <!-- Ringkasan Pembayaran -->
     <div style="display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem;">
       <div class="dp-ringkasan-card">
@@ -879,6 +895,12 @@
       <button class="btn-dispute" id="btnBatalkan" style="display:none" onclick="batalkanPesanan()">
         Batalkan Pesanan
       </button>
+      <button class="btn-konfirmasi-diterima" id="btnKonfirmasi" style="display:none" onclick="konfirmasiPesanan()">
+        Konfirmasi Pesanan
+      </button>
+      <button class="btn-dispute" id="btnTolak" style="display:none" onclick="bukaModalTolakDetail()">
+        Tolak Pesanan
+      </button>
       <button class="btn-konfirmasi-diterima" id="btnUlasan" style="display:none" onclick="beriUlasan()">
         Beri Ulasan
       </button>
@@ -894,8 +916,8 @@
     // Progres pesanan mengikuti status asli dari database.
     // Tahapan: 0 Menunggu Pembayaran, 1 Diproses, 2 Dikirim, 3 Diterima.
     function updateProgress(status) {
-      var labelStatus = { menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
-      var tahap = { menunggu_bayar: 0, dibayar: 1, diproses: 1, dikirim: 2, diterima: 3, selesai: 4, dibatalkan: -1 };
+      var labelStatus = { menunggu_konfirmasi: 'Menunggu Konfirmasi', menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
+      var tahap = { menunggu_konfirmasi: 0, menunggu_bayar: 0, dibayar: 1, diproses: 1, dikirim: 2, diterima: 3, selesai: 4, dibatalkan: -1 };
       var cur = (tahap[status] !== undefined) ? tahap[status] : 0;
       var saatIni = document.getElementById('saatIniText');
       if (saatIni) saatIni.innerText = 'Saat ini: ' + (labelStatus[status] || status);
@@ -939,6 +961,7 @@
         .then(function (res) {
           if (!res.ok) return;
           var o = res.data.order;
+          var labelStatusDetail = { menunggu_konfirmasi: 'Menunggu Konfirmasi', menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
           updateProgress(o.status);
           var badge = document.getElementById('orderIdBadge');
           if (badge) badge.innerText = '#' + o.id;
@@ -946,17 +969,35 @@
           document.getElementById('productName').innerText = o.nama_produk;
           document.getElementById('jumlahInfo').innerText = o.jumlah_kg + ' kg @ Rp ' + Number(o.harga_satuan).toLocaleString('id-ID') + ' / kg';
           document.getElementById('totalHarga').innerText = 'Rp ' + Number(o.total_bayar).toLocaleString('id-ID');
-          document.getElementById('ringkasanValue').innerText = 'Rp ' + Number(o.total_bayar).toLocaleString('id-ID') + ' [' + o.status + ']';
+          document.getElementById('ringkasanValue').innerText = 'Rp ' + Number(o.total_bayar).toLocaleString('id-ID') + ' [' + (labelStatusDetail[o.status] || o.status) + ']';
           var stateEl = document.querySelector('.dp-status-state');
-          if (stateEl) stateEl.innerText = 'Status: ' + o.status;
+          if (stateEl) stateEl.innerText = 'Status: ' + (labelStatusDetail[o.status] || o.status);
           var descEl = document.querySelector('.dp-status-desc');
           if (descEl) descEl.innerText = 'Pesanan #' + o.id + ' — ' + o.nama_produk + ' (' + o.jumlah_kg + ' kg). Total bayar Rp ' + Number(o.total_bayar).toLocaleString('id-ID') + '. Fee platform Rp ' + Number(o.fee).toLocaleString('id-ID') + ' dipotong dari dana perusahaan.';
           var btnBayar = document.getElementById('btnBayar');
           var btnBatal = document.getElementById('btnBatalkan');
           var btnTerima = document.getElementById('btnTerima');
           if (btnBayar && peranLogin === 'pembeli' && o.status === 'menunggu_bayar') btnBayar.style.display = '';
-          if (btnBatal && peranLogin === 'pembeli' && (o.status === 'menunggu_bayar' || o.status === 'dibayar')) btnBatal.style.display = '';
+          if (btnBatal && peranLogin === 'pembeli' && (o.status === 'menunggu_konfirmasi' || o.status === 'menunggu_bayar' || o.status === 'dibayar')) btnBatal.style.display = '';
           if (btnTerima && peranLogin === 'pembeli' && (o.status === 'dikirim' || o.status === 'diterima')) btnTerima.style.display = '';
+          var btnKonfirmasi = document.getElementById('btnKonfirmasi');
+          var btnTolak = document.getElementById('btnTolak');
+          if (btnKonfirmasi && peranLogin === 'perusahaan' && o.status === 'menunggu_konfirmasi') btnKonfirmasi.style.display = '';
+          if (btnTolak && peranLogin === 'perusahaan' && o.status === 'menunggu_konfirmasi') btnTolak.style.display = '';
+          // Ditolak perusahaan: tampilkan alasan + tombol ajukan ulang
+          // (hanya bila penolakan tercatat di permintaan, bukan batal pembeli).
+          var tolakCard = document.getElementById('tolakCard');
+          if (tolakCard) {
+            var alasanTolak = o.alasan_penolakan || o.alasan_batal || '';
+            if (o.status === 'dibatalkan' && o.alasan_penolakan && peranLogin === 'pembeli') {
+              document.getElementById('tolakAlasan').innerText = alasanTolak;
+              var btnUlang = document.getElementById('btnAjukanUlang');
+              if (btnUlang) btnUlang.href = 'pembeli/checkout.php?id=' + encodeURIComponent(o.produk_id) + '&qty=' + encodeURIComponent(o.jumlah_kg);
+              tolakCard.style.display = '';
+            } else {
+              tolakCard.style.display = 'none';
+            }
+          }
           var sudahUlas = o.rating !== null && o.rating !== undefined;
           var btnUlasan = document.getElementById('btnUlasan');
           if (btnUlasan && peranLogin === 'pembeli' && o.status === 'selesai' && !sudahUlas) btnUlasan.style.display = '';
@@ -997,7 +1038,7 @@
           var riwayatCard = document.getElementById('riwayatCard');
           var riwayatList = document.getElementById('riwayatList');
           if (riwayatCard && riwayatList) {
-            var labelStatus = { menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
+            var labelStatus = { menunggu_konfirmasi: 'Menunggu Konfirmasi', menunggu_bayar: 'Menunggu Pembayaran', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
             if (riwayat.length === 0) {
               riwayatList.innerHTML = '<div class="dp-info-row"><div class="dp-info-value">Belum ada riwayat perubahan status.</div></div>';
             } else {
@@ -1101,6 +1142,52 @@
         .catch(function () { alert('Gagal menghubungi server.'); });
     }
 
+    function konfirmasiPesanan() {
+      if (!orderIdParam) return;
+      fetch('../api/order/konfirmasi.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: Number(orderIdParam), aksi: 'setuju' })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res.ok) { alert(res.error || 'Konfirmasi gagal.'); return; }
+          window.location.reload();
+        })
+        .catch(function () { alert('Gagal menghubungi server.'); });
+    }
+
+    function bukaModalTolakDetail() {
+      var input = document.getElementById('inputAlasanTolakDetail');
+      if (input) input.value = '';
+      var modal = document.getElementById('dpTolakModal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function tutupModalTolakDetail() {
+      var modal = document.getElementById('dpTolakModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function kirimTolakDetail() {
+      if (!orderIdParam) return;
+      var input = document.getElementById('inputAlasanTolakDetail');
+      var alasan = input ? input.value.trim() : '';
+      if (!alasan) { alert('Tulis alasan penolakan dulu.'); return; }
+      tutupModalTolakDetail();
+      fetch('../api/order/konfirmasi.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: Number(orderIdParam), aksi: 'tolak', alasan: alasan })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res.ok) { alert(res.error || 'Penolakan gagal.'); return; }
+          window.location.reload();
+        })
+        .catch(function () { alert('Gagal menghubungi server.'); });
+    }
+
     function konfirmasiDiterima() {
       if (!orderIdParam) return;
       fetch('../api/order/terima.php', {
@@ -1154,6 +1241,17 @@
       <div class="dp-confirm-actions">
         <button type="button" class="dp-confirm-btn tidak" onclick="tutupConfirmBatal()">Tidak</button>
         <button type="button" class="dp-confirm-btn ya" onclick="konfirmasiBatalYa()">Ya, batalkan</button>
+      </div>
+    </div>
+  </div>
+  <div class="dp-confirm" id="dpTolakModal" onclick="if (event.target === this) tutupModalTolakDetail()">
+    <div class="dp-confirm-card">
+      <div class="dp-confirm-title">Tolak pesanan ini?</div>
+      <p class="dp-confirm-text">Tulis alasan penolakan supaya pembeli bisa mengajukan ulang sesuai saran perusahaan.</p>
+      <textarea id="inputAlasanTolakDetail" rows="3" required placeholder="Contoh: Stok telur ayam ras habis minggu ini, silakan pesan telur ayam kampung atau coba lagi minggu depan." style="width:100%; box-sizing:border-box; padding:0.6rem 0.75rem; border:1.5px solid #E2E8F0; border-radius:10px; font-family:inherit; font-size:0.92rem; margin-bottom:0.9rem;"></textarea>
+      <div class="dp-confirm-actions">
+        <button type="button" class="dp-confirm-btn tidak" onclick="tutupModalTolakDetail()">Batal</button>
+        <button type="button" class="dp-confirm-btn ya" onclick="kirimTolakDetail()">Ya, tolak</button>
       </div>
     </div>
   </div>

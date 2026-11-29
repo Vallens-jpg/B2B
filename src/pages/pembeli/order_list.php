@@ -39,7 +39,7 @@
     /* 1. Status Pesanan (Yellow Cards Grid) */
     .status-cards-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 1.25rem;
       margin-bottom: 2.25rem;
     }
@@ -481,6 +481,10 @@
         <span class="status-card-label">Semua</span>
         <span class="status-card-count" id="countSemua">—</span>
       </div>
+      <div class="status-summary-card" onclick="filterByStatus('menunggu_konfirmasi', this)">
+        <span class="status-card-label">Menunggu Konfirmasi</span>
+        <span class="status-card-count" id="countMenungguKonfirmasi">—</span>
+      </div>
       <div class="status-summary-card" onclick="filterByStatus('belum_bayar', this)">
         <span class="status-card-label">Belum Bayar</span>
         <span class="status-card-count" id="countBelumBayar">—</span>
@@ -559,14 +563,15 @@
       function rp(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
       // Penghitung status dihitung dari pesanan asli, bukan angka contoh.
       function updateCounts(orders) {
-        var c = { semua: orders.length, belum_bayar: 0, dibayar: 0, dikirim: 0, selesai: 0 };
+        var c = { semua: orders.length, menunggu_konfirmasi: 0, belum_bayar: 0, dibayar: 0, dikirim: 0, selesai: 0 };
         orders.forEach(function (o) {
+          if (o.status === 'menunggu_konfirmasi') c.menunggu_konfirmasi++;
           if (o.status === 'menunggu_bayar') c.belum_bayar++;
           if (o.status === 'dibayar') c.dibayar++;
           if (o.status === 'dikirim') c.dikirim++;
           if (o.status === 'selesai') c.selesai++;
         });
-        var ids = { semua: 'countSemua', belum_bayar: 'countBelumBayar', dibayar: 'countDibayar', dikirim: 'countDikirim', selesai: 'countSelesai' };
+        var ids = { semua: 'countSemua', menunggu_konfirmasi: 'countMenungguKonfirmasi', belum_bayar: 'countBelumBayar', dibayar: 'countDibayar', dikirim: 'countDikirim', selesai: 'countSelesai' };
         Object.keys(ids).forEach(function (k) { var el = document.getElementById(ids[k]); if (el) el.innerText = c[k]; });
       }
       // Kunci filter per status (dipakai atribut data-status di kartu).
@@ -575,6 +580,11 @@
         if (status === 'dikirim') return 'dikirim';
         if (status === 'selesai') return 'selesai';
         return status;
+      }
+      // Label status untuk badge kartu (bukan kode mentah database).
+      function labelStatusKartu(status) {
+        var peta = { menunggu_konfirmasi: 'Menunggu Konfirmasi', menunggu_bayar: 'Belum Bayar', dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
+        return peta[status] || status;
       }
       fetch('../../api/order/list.php')
         .then(function (r) { return r.json(); })
@@ -591,14 +601,14 @@
               + '<div class="order-card-top">'
               + '<div class="order-meta-item" style="min-width:120px;"><span class="order-meta-label">tanggal :</span><span class="order-meta-value">' + (o.created_at || '-') + '</span></div>'
               + '<div class="order-meta-item" style="min-width:140px;"><span class="order-meta-label">order id :</span><span class="order-meta-value">#' + o.id + '</span></div>'
-              + '<div class="order-meta-item" style="min-width:110px;"><span class="order-meta-label">status pesanan :</span><span class="order-status-badge">' + o.status + '</span></div>'
+              + '<div class="order-meta-item" style="min-width:110px;"><span class="order-meta-label">status pesanan :</span><span class="order-status-badge">' + labelStatusKartu(o.status) + '</span></div>'
               + '</div>'
               + '<div class="order-card-middle"><div class="order-items-info">'
               + '<div class="order-item-col" style="min-width:170px;"><span class="order-item-label">produk :</span><span class="order-item-val">' + o.nama_produk + '</span></div>'
               + '<div class="order-item-col"><span class="order-item-label">jumlah :</span><span class="order-item-val">' + o.jumlah_kg + ' kg</span></div>'
               + '<div class="order-item-col"><span class="order-item-label">total bayar :</span><span class="order-item-val">' + rp(o.total_bayar) + '</span></div>'
               + '</div></div>'
-              + '<div class="order-card-actions"><a href="../order_detail.php?id=' + o.id + '" style="font-weight:700;">Lihat Detail &rarr;</a></div>'
+              + '<div class="order-card-actions"><a href="../order_detail.php?id=' + o.id + '" class="btn-lihat-detail">Lihat Detail</a></div>'
               + '</article>';
           }).join('');
         })

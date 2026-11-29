@@ -1105,6 +1105,7 @@
         if (status === 'selesai') return 'Transaksi Berhasil';
         if (status === 'dibatalkan') return 'Dibatalkan';
         if (status === 'menunggu_bayar') return 'Menunggu Pembayaran';
+        if (status === 'menunggu_konfirmasi') return 'Menunggu Konfirmasi';
         return 'Diproses';
       }
 
