@@ -1178,13 +1178,10 @@
         showToast('Buka dispute dari daftar dulu (butuh ID dispute asli).', 'info');
       });
 
-      // 5. Topbar Profile button
+      // Catatan: pengikat klik tombol profil ada di script "Popup profil admin"
+      // di bawah — jangan tambah di sini, dua pengikat membuat dropdown dibuka
+      // lalu langsung ditutup lagi.
       const adminProfileBtn = document.getElementById('adminProfileBtn');
-      if (adminProfileBtn) {
-        adminProfileBtn.addEventListener('click', () => {
-          toggleAdminDropdown(event);
-        });
-      }
     });
   </script>
 

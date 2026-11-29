@@ -1232,11 +1232,10 @@
         }, 500);
       });
 
-      // Admin Profile Handler
+      // Catatan: pengikat klik tombol profil ada di script "Popup profil admin"
+      // di bawah — jangan tambah di sini, dua pengikat membuat dropdown dibuka
+      // lalu langsung ditutup lagi.
       const adminProfileBtn = document.getElementById('adminProfileBtn');
-      adminProfileBtn.addEventListener('click', () => {
-        toggleAdminDropdown(event);
-      });
     });
   </script>
 
