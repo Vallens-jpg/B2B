@@ -38,7 +38,7 @@ try {
     }
     // Dispute hanya untuk order yang sudah dibayar (ada dana di escrow).
     // Order yang belum dibayar atau sudah dibatalkan tidak bisa disengketakan.
-    if (in_array($order['status'], ['menunggu_bayar', 'dibatalkan'], true)) {
+    if (in_array($order['status'], ['menunggu_konfirmasi', 'menunggu_bayar', 'dibatalkan'], true)) {
         json_error('Dispute hanya bisa dibuka untuk order yang sudah dibayar', 409);
     }
     $stmt = $pdo->prepare("SELECT id_dispute FROM dispute WHERE id_pesanan = ? AND status IN ('diajukan', 'diproses') LIMIT 1");

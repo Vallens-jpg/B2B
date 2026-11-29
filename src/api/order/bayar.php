@@ -59,6 +59,10 @@ try {
         $pdo->commit();
         json_ok(['order_id' => $orderId, 'status' => 'dibayar', 'catatan' => 'Order ini sudah dibayar sebelumnya.']);
     }
+    if ($order['status'] === 'menunggu_konfirmasi') {
+        $pdo->rollBack();
+        json_error('Pesanan masih menunggu konfirmasi perusahaan. Pembayaran bisa dilakukan setelah perusahaan menyetujui.', 409);
+    }
     if ($order['status'] !== 'menunggu_bayar') {
         $pdo->rollBack();
         json_error('Order ini sudah tidak bisa dibayar lagi', 409);

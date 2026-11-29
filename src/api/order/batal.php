@@ -23,11 +23,12 @@ try {
     $pdo = db();
     $pdo->beginTransaction();
     // $user['id'] adalah pengguna.id_pengguna, bukan id profil: resolve dulu
-    // ke id_pembeli sebelum membandingkan dengan pesanan.id_pembeli.
-    $stmt = $pdo->prepare('SELECT id_pembeli FROM pengguna WHERE id_pengguna = ? LIMIT 1');
+    // ke id_pembeli / id_perusahaan sebelum membandingkan dengan pesanan.
+    $stmt = $pdo->prepare('SELECT id_pembeli, id_perusahaan FROM pengguna WHERE id_pengguna = ? LIMIT 1');
     $stmt->execute([(int) $user['id']]);
     $profil = $stmt->fetch();
     $idPembeli = $profil['id_pembeli'] !== null ? (int) $profil['id_pembeli'] : null;
+    $idPerusahaan = $profil['id_perusahaan'] !== null ? (int) $profil['id_perusahaan'] : null;
 
     $stmt = $pdo->prepare('SELECT ps.*, pn.id_produk FROM pesanan ps JOIN penawaran pn ON pn.id_penawaran = ps.id_penawaran WHERE ps.id_pesanan = ? FOR UPDATE');
     $stmt->execute([$orderId]);
@@ -37,12 +38,13 @@ try {
         json_error('Order tidak ditemukan', 404);
     }
     $isBuyer = $idPembeli !== null && (int) $order['id_pembeli'] === $idPembeli;
+    $isPerusahaan = $idPerusahaan !== null && (int) $order['id_perusahaan'] === $idPerusahaan;
     $isAdmin = ($user['role'] ?? '') === 'admin';
-    if (!$isBuyer && !$isAdmin) {
+    if (!$isBuyer && !$isPerusahaan && !$isAdmin) {
         $pdo->rollBack();
         json_error('Order ini bukan milik Anda', 403);
     }
-    if (!in_array($order['status'], ['menunggu_bayar', 'dibayar'], true)) {
+    if (!in_array($order['status'], ['menunggu_konfirmasi', 'menunggu_bayar', 'dibayar'], true)) {
         $pdo->rollBack();
         json_error('Order ini sudah tidak bisa dibatalkan lagi', 409);
     }

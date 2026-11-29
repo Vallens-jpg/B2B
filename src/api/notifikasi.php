@@ -19,6 +19,7 @@ if (!in_array($role, ['pembeli', 'perusahaan', 'admin'], true)) {
 }
 
 $labelStatus = [
+    'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
     'menunggu_bayar' => 'Menunggu Pembayaran',
     'dibayar' => 'Dibayar',
     'diproses' => 'Diproses',

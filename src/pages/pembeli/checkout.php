@@ -459,6 +459,13 @@
       recalcSubtotal();
     });
 
+    // Bila datang dari "Ajukan Ulang" (pesanan ditolak): isi jumlah sesuai
+    // pesanan lama (?qty=), supaya pembeli tidak mengetik ulang.
+    if (qtyParam) {
+      var qtyAwal = parseNumber(qtyParam);
+      if (qtyAwal > 0) qtyInput.value = qtyAwal + ' kg';
+    }
+
     recalcSubtotal();
 
     // Tambah Item baru

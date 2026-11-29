@@ -1072,6 +1072,7 @@
         if (status === 'selesai') return '<span class="badge badge-approved"><span class="badge-dot">●</span> Selesai</span>';
         if (status === 'dibatalkan') return '<span class="badge badge-rejected"><span class="badge-dot">●</span> Dibatalkan</span>';
         if (status === 'menunggu_bayar') return '<span class="badge badge-pending"><span class="badge-dot">●</span> Menunggu Bayar</span>';
+        if (status === 'menunggu_konfirmasi') return '<span class="badge badge-pending"><span class="badge-dot">●</span> Menunggu Konfirmasi</span>';
         var label = status.replace(/_/g, ' ');
         label = label.charAt(0).toUpperCase() + label.slice(1);
         return '<span class="badge badge-waiting"><span class="badge-dot">●</span> ' + esc(label) + '</span>';

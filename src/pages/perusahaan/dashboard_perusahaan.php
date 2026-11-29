@@ -4896,6 +4896,7 @@
 
           <div class="pesanan-tabs">
             <button class="pesanan-tab active" type="button" onclick="filterPesanan('semua', this)">Semua</button>
+            <button class="pesanan-tab" type="button" onclick="filterPesanan('menunggu-konfirmasi', this)">Menunggu Konfirmasi</button>
             <button class="pesanan-tab" type="button" onclick="filterPesanan('menunggu-persetujuan', this)">Menunggu Persetujuan</button>
             <button class="pesanan-tab" type="button" onclick="filterPesanan('menunggu-pembayaran', this)">Menunggu Pembayaran</button>
             <button class="pesanan-tab" type="button" onclick="filterPesanan('dikirim', this)">Dikirim</button>
@@ -5741,6 +5742,30 @@
         <div class="modal-actions">
           <button type="button" class="btn-modal-cancel" onclick="tutupModalKirim()">Batal</button>
           <button type="submit" class="btn-modal-submit" id="btnKirimSubmit">Kirim Pesanan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL TOLAK PESANAN (ALASAN PENOLAKAN WAJIB)
+       ========================================================================== -->
+  <div class="modal-overlay" id="tolakModalOverlay" onclick="if (event.target === this) tutupModalTolak()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tolakModalTitle">Tolak Pesanan</h2>
+        <p class="modal-subtitle" id="tolakModalSubtitle">Tulis alasan penolakan supaya pembeli bisa mengajukan ulang sesuai saran perusahaan.</p>
+      </div>
+
+      <form class="modal-form" id="tolakForm" onsubmit="handleTolakFormSubmit(event)">
+        <div class="form-group">
+          <label class="form-label" for="inputAlasanTolak">Alasan penolakan (wajib)</label>
+          <textarea class="form-input" id="inputAlasanTolak" rows="3" required placeholder="Contoh: Stok telur ayam ras habis minggu ini, silakan pesan telur ayam kampung atau coba lagi minggu depan."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-cancel" onclick="tutupModalTolak()">Batal</button>
+          <button type="submit" class="btn-modal-submit" id="btnTolakSubmit">Tolak Pesanan</button>
         </div>
       </form>
     </div>
@@ -7172,6 +7197,7 @@
        F3B. PESANAN LOGIC
        -------------------------------------------------------------------------- */
     const PESANAN_STATUS = {
+      'menunggu-konfirmasi': { label: 'Menunggu Konfirmasi', cls: 'menunggu-pembayaran' },
       'menunggu-persetujuan': { label: 'Menunggu Persetujuan', cls: 'menunggu-persetujuan' },
       'menunggu-pembayaran': { label: 'Menunggu Pembayaran', cls: 'menunggu-pembayaran' },
       'diproses': { label: 'Diproses', cls: 'menunggu-pembayaran' },
@@ -7183,7 +7209,8 @@
 
     // Pesanan dari database (API order/list) — order yang sama yang dibuat
     // pembeli, dilihat dari sisi perusahaan. Status database dipetakan ke
-    // status halaman ini: menunggu_bayar -> menunggu-pembayaran,
+    // status halaman ini: menunggu_konfirmasi -> menunggu-konfirmasi (perlu
+    // dikonfirmasi dulu), menunggu_bayar -> menunggu-pembayaran,
     // dibayar -> menunggu-persetujuan (perlu diproses), diproses -> diproses,
     // dikirim -> dikirim, diterima -> diterima, selesai -> selesai.
     let PESANAN_DATA = [];
@@ -7194,6 +7221,7 @@
         .then(function (res) {
           if (!res.ok || !res.data || !res.data.orders) return;
           var petaStatus = {
+            'menunggu_konfirmasi': 'menunggu-konfirmasi',
             'menunggu_bayar': 'menunggu-pembayaran',
             'dibayar': 'menunggu-persetujuan',
             'diproses': 'diproses',
@@ -7307,12 +7335,15 @@
 
       tbody.innerHTML = data.map(function (order) {
         const status = PESANAN_STATUS[order.status] || { label: order.status, cls: '' };
-        const aksi = order.status === 'menunggu-persetujuan'
+        const aksi = order.status === 'menunggu-konfirmasi'
+          ? '<button class="btn-pesanan-tolak" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'tolak\')">Tolak</button>' +
+            '<button class="btn-pesanan-setujui" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'konfirmasi\')">Konfirmasi</button>'
+          : (order.status === 'menunggu-persetujuan'
           ? '<button class="btn-pesanan-tolak" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'tolak\')">Tolak</button>' +
             '<button class="btn-pesanan-setujui" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'setujui\')">Setujui</button>'
           : (order.status === 'diproses'
             ? '<button class="btn-pesanan-setujui" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'kirim\')">Kirim</button>'
-            : '<button class="btn-pesanan-detail" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'detail\')">Detail</button>');
+            : '<button class="btn-pesanan-detail" type="button" onclick="aksiPesanan(\'' + order.id + '\', \'detail\')">Detail</button>'));
 
         return '<tr>' +
           '<td class="pesanan-id">' + escapeHtmlPesanan(order.id) + '</td>' +
@@ -7563,14 +7594,20 @@
         return;
       }
 
-      // Setujui = proses order yang sudah dibayar; Tolak = batalkan;
-      // Kirim = kirim order yang sedang diproses (DP 50% cair).
+      // Konfirmasi = setujui pesanan yang menunggu konfirmasi (jadi
+      // menunggu pembayaran, pembeli menerima notifikasi); Tolak = batalkan
+      // (pesanan yang menunggu konfirmasi wajib pakai alasan; pesanan yang
+      // sudah dibayar dibatalkan lewat batal.php, dana kembali ke pembeli);
+      // Setujui = proses order yang sudah dibayar; Kirim = kirim order yang
+      // sedang diproses (DP 50% cair).
       var orderIdNum = order.orderId || parseInt(String(id).replace(/[^0-9]/g, ''), 10) || 0;
-      function panggilOrderApi(namaFile, pesanSukses) {
+      function panggilOrderApi(namaFile, pesanSukses, tambahan) {
+        var body = { order_id: orderIdNum };
+        if (tambahan) { Object.keys(tambahan).forEach(function (k) { body[k] = tambahan[k]; }); }
         fetch('../../api/order/' + namaFile + '.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ order_id: orderIdNum })
+          body: JSON.stringify(body)
         })
           .then(function (r) { return r.json(); })
           .then(function (res) {
@@ -7580,12 +7617,22 @@
           })
           .catch(function () { showToast('Gagal menghubungi server. Pastikan sudah login sebagai perusahaan.'); });
       }
+      if (aksi === 'konfirmasi') {
+        panggilOrderApi('konfirmasi', 'Pesanan ' + id + ' dikonfirmasi, pembeli bisa membayar', { aksi: 'setuju' });
+        return;
+      }
+
       if (aksi === 'setujui') {
         panggilOrderApi('proses', 'Pesanan ' + id + ' disetujui dan diproses');
         return;
       }
 
       if (aksi === 'tolak') {
+        // Menunggu konfirmasi: tolak wajib pakai alasan (modal).
+        if (order.statusDb === 'menunggu_konfirmasi') {
+          bukaModalTolak(id, orderIdNum);
+          return;
+        }
         panggilOrderApi('batal', 'Pesanan ' + id + ' ditolak');
         return;
       }
@@ -7615,6 +7662,43 @@
       var overlay = document.getElementById('kirimModalOverlay');
       if (overlay) overlay.classList.remove('show');
       kirimOrderId = null;
+    }
+
+    // Modal tolak: alasan penolakan wajib (dipakai tombol Tolak pada
+    // pesanan yang masih menunggu konfirmasi).
+    var tolakOrderId = null;
+    var tolakOrderIdNum = 0;
+    function bukaModalTolak(id, orderIdNum) {
+      tolakOrderId = id;
+      tolakOrderIdNum = orderIdNum;
+      var input = document.getElementById('inputAlasanTolak');
+      if (input) input.value = '';
+      var overlay = document.getElementById('tolakModalOverlay');
+      if (overlay) overlay.classList.add('show');
+    }
+    function tutupModalTolak() {
+      var overlay = document.getElementById('tolakModalOverlay');
+      if (overlay) overlay.classList.remove('show');
+      tolakOrderId = null;
+    }
+    function handleTolakFormSubmit(event) {
+      event.preventDefault();
+      var input = document.getElementById('inputAlasanTolak');
+      var alasan = input ? input.value.trim() : '';
+      if (!alasan) { showToast('Tulis alasan penolakan dulu'); return; }
+      fetch('../../api/order/konfirmasi.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: tolakOrderIdNum, aksi: 'tolak', alasan: alasan })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res.ok) { showToast('Gagal: ' + (res.error || 'tidak diketahui')); return; }
+          tutupModalTolak();
+          showToast('Pesanan ' + tolakOrderId + ' ditolak');
+          muatPesananPerusahaan();
+        })
+        .catch(function () { showToast('Gagal menghubungi server. Pastikan sudah login sebagai perusahaan.'); });
     }
     function handleKirimFormSubmit(event) {
       event.preventDefault();

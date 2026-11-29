@@ -132,6 +132,7 @@
     // ---- Data asli dari API: daftar pesanan pembeli yang login ----
     // Kartu utama diisi dari API; bila belum ada pesanan, tampilkan keadaan kosong.
     const labelStatusPesanan = {
+      menunggu_konfirmasi: 'Menunggu Konfirmasi',
       menunggu_bayar: 'Menunggu Pembayaran',
       dibayar: 'Dibayar',
       diproses: 'Diproses',
@@ -168,6 +169,7 @@
       const caption = document.getElementById('reviewCaption');
       const statusLabel = labelStatusPesanan[pertama.status] || pertama.status;
       const judulBanner = {
+        menunggu_konfirmasi: 'Menunggu Konfirmasi Perusahaan',
         menunggu_bayar: 'Menunggu Pembayaran',
         dibayar: 'Pembayaran Diterima',
         diproses: 'Pesanan Diproses',
