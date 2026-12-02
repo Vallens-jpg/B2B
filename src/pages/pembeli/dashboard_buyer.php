@@ -114,12 +114,6 @@
           </svg>
           Dispute
         </a>
-        <a href="pesanan_disetujui.php" class="nav-pill-item">
-          <svg class="nav-pill-icon" viewBox="0 0 24 24" fill="none">
-            <polyline points="20 6 9 17 4 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Disetujui
-        </a>
       </nav>
 
       <div class="navbar-actions notif-dropdown-wrapper">

@@ -893,6 +893,8 @@
       <div class="dp-ringkasan-card">
         <div class="dp-ringkasan-title">Ringkasan Pembayaran</div>
         <div class="dp-ringkasan-value" id="ringkasanValue">—</div>
+        <div class="dp-ringkasan-value" id="ringkasanInvoice" style="display:none">—</div>
+        <button class="btn-konfirmasi-diterima" id="btnDownloadInvoice" style="display:none; margin-top:0.8rem;" onclick="downloadInvoice()">Download Invoice</button>
       </div>
       <!-- Spacer to align with right column above -->
       <div></div>
@@ -1011,6 +1013,20 @@
           document.getElementById('jumlahInfo').innerText = o.jumlah_kg + ' kg @ Rp ' + Number(o.harga_satuan).toLocaleString('id-ID') + ' / kg';
           document.getElementById('totalHarga').innerText = 'Rp ' + Number(o.total_bayar).toLocaleString('id-ID');
           document.getElementById('ringkasanValue').innerText = 'Rp ' + Number(o.total_bayar).toLocaleString('id-ID') + ' [' + (labelStatusDetail[o.status] || o.status) + ']';
+          // Nomor invoice + tombol download: tampil hanya setelah pesanan
+          // dibayar (dibayar / diproses / dikirim / diterima / selesai).
+          var sudahBayar = ['dibayar', 'diproses', 'dikirim', 'diterima', 'selesai'].indexOf(o.status) !== -1;
+          var invoiceEl = document.getElementById('ringkasanInvoice');
+          if (invoiceEl) {
+            if (sudahBayar && o.nomor_invoice) {
+              invoiceEl.innerText = 'Nomor Invoice: ' + o.nomor_invoice;
+              invoiceEl.style.display = '';
+            } else {
+              invoiceEl.style.display = 'none';
+            }
+          }
+          var btnInvoice = document.getElementById('btnDownloadInvoice');
+          if (btnInvoice) btnInvoice.style.display = (sudahBayar && o.nomor_invoice) ? '' : 'none';
           var stateEl = document.querySelector('.dp-status-state');
           if (stateEl) stateEl.innerText = 'Status: ' + (labelStatusDetail[o.status] || o.status);
           var descEl = document.querySelector('.dp-status-desc');
@@ -1186,6 +1202,51 @@
           window.location.reload();
         })
         .catch(function () { alert('Gagal menghubungi server.'); if (btn) btn.disabled = false; });
+    }
+
+    // Unduh invoice sebagai file HTML mandiri (bisa dibuka di browser dan
+    // disimpan sebagai PDF lewat menu print browser). Data diambil dari
+    // detailOrder yang sudah dimuat halaman ini, tanpa panggilan API baru.
+    function downloadInvoice() {
+      var o = detailOrder;
+      if (!o || !o.nomor_invoice) return;
+      function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+      var labelStatus = { dibayar: 'Dibayar', diproses: 'Diproses', dikirim: 'Dikirim', diterima: 'Diterima', selesai: 'Selesai' };
+      var namaFile = 'Invoice-' + String(o.nomor_invoice).replace(/[^A-Za-z0-9._-]/g, '') + '.html';
+      var html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">'
+        + '<title>Invoice ' + esc(o.nomor_invoice) + ' - Staplr</title>'
+        + '<style>body{font-family:Arial,Helvetica,sans-serif;color:#111827;margin:40px auto;max-width:640px;padding:0 20px;}'
+        + 'h1{font-size:22px;margin:0 0 4px;}p{margin:4px 0;color:#374151;}'
+        + 'table{width:100%;border-collapse:collapse;margin:20px 0;}th,td{border:1px solid #d1d5db;padding:8px 10px;text-align:left;font-size:14px;}'
+        + 'th{background:#f3f4f6;}td.num,th.num{text-align:right;}.total{font-weight:700;}'
+        + '.note{font-size:12px;color:#6b7280;margin-top:24px;}</style></head><body>'
+        + '<h1>Invoice Pembayaran</h1><p><b>Staplr</b> - Platform pasokan sembako berbasis escrow</p>'
+        + '<p>Nomor Invoice: <b>' + esc(o.nomor_invoice) + '</b><br>'
+        + 'Tanggal Pesanan: ' + esc(o.created_at || '-') + '<br>'
+        + 'Status: ' + esc(labelStatus[o.status] || o.status) + '</p>'
+        + '<p>Pembeli: ' + esc(o.nama_buyer || '-') + '<br>'
+        + 'Perusahaan: ' + esc(o.nama_perusahaan || '-') + '</p>'
+        + '<table><tr><th>Produk</th><th class="num">Jumlah</th><th class="num">Harga / kg</th><th class="num">Subtotal</th></tr>'
+        + '<tr><td>' + esc(o.nama_produk) + '</td><td class="num">' + esc(o.jumlah_kg) + ' kg</td>'
+        + '<td class="num">' + rp(o.harga_satuan) + '</td><td class="num">' + rp(o.total_bayar) + '</td></tr></table>'
+        + '<p class="total">Total Bayar: ' + rp(o.total_bayar) + '</p>'
+        + '<p>Fee platform ' + rp(o.fee) + ' dipotong dari dana perusahaan.</p>'
+        + '<p class="note">Dokumen ini dibuat otomatis oleh Staplr sebagai bukti pembayaran pesanan #' + esc(o.id) + '.</p>'
+        + '</body></html>';
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = namaFile;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
     function batalkanPesanan() {
